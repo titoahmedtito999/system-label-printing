@@ -1679,6 +1679,40 @@
     .vault-safe-wheel { width: 90px; height: 90px; }
   }
 
+
+  .search-input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .search-input-wrap input {
+    padding-inline-end: 26px !important;
+  }
+  .btn-clear-search {
+    position: absolute;
+    inset-inline-end: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(148, 163, 184, 0.2);
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: all 0.15s ease;
+  }
+  .btn-clear-search:hover {
+    color: #fff;
+    background: var(--danger);
+  }
+
 </style>
 </head>
 <body class="theme-acetate">
@@ -2118,7 +2152,7 @@
         <div class="card-head">
           <h2><i data-i="table"></i><span id="tableTitle">Records Report</span></h2>
           <div class="toolbar">
-            <div class="input"><i data-i="search"></i><input id="search" type="text" placeholder="Search..."></div>
+            <div class="input search-input-wrap"><i data-i="search"></i><input id="search" type="text" placeholder="Search..." autocomplete="off" spellcheck="false" value=""><button type="button" class="btn-clear-search hidden" id="btnClearSearch" title="Clear search">✕</button></div>
             <div class="input"><i data-i="users"></i><select id="filterOperator" title="Filter by operator"><option value="ALL">All Operators</option></select></div>
             <div class="input"><i data-i="cal"></i><input id="filterDate" type="date" title="Filter by date"></div>
             <button class="btn btn-clear btn-sm" id="btnResetFilter" type="button">Reset</button>
@@ -4533,6 +4567,10 @@
     $$('.nav-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
     const sw=$('#stageSwitch');
     if(sw) sw.classList.toggle('hidden', v==='operators');
+    if(v==='records'){
+      const s = $('#search');
+      if(s){ s.value = ''; if(typeof updateClearSearchBtn==='function') updateClearSearchBtn(); }
+    }
     render(); window.scrollTo(0,0);
   }
   function setStage(k){
@@ -4553,7 +4591,7 @@
     const badge = $('#reportSelectedBadge');
     if(badge && !isAcetate) badge.classList.add('hidden');
 
-    $('#search').value=''; $('#filterDate').value='';
+    const s=$('#search'); if(s){ s.value=''; if(typeof updateClearSearchBtn==='function') updateClearSearchBtn(); } $('#filterDate').value='';
     render();
   }
   $$('.nav-item[data-view]').forEach(b=>b.addEventListener('click',()=>{ returnTo=null; setView(b.dataset.view); }));
@@ -4790,7 +4828,32 @@
     const c=e.target.closest('[data-b]'); if(!c)return;
     brandFilter[stage]=c.dataset.b; render();
   });
-  $('#search').addEventListener('input',render);
+  const searchEl = $('#search');
+  const btnClearSearchEl = $('#btnClearSearch');
+  function updateClearSearchBtn(){
+    if(!searchEl || !btnClearSearchEl) return;
+    btnClearSearchEl.classList.toggle('hidden', !searchEl.value.trim());
+  }
+
+  if(searchEl){
+    searchEl.value = ''; // Ensure clean on initialization
+    searchEl.addEventListener('input', () => {
+      updateClearSearchBtn();
+      render();
+    });
+  }
+
+  if(btnClearSearchEl){
+    btnClearSearchEl.addEventListener('click', () => {
+      if(searchEl){
+        searchEl.value = '';
+        updateClearSearchBtn();
+        searchEl.focus();
+        render();
+      }
+    });
+  }
+
   $('#filterDate').addEventListener('change',render);
   const filterOpEl = $('#filterOperator');
   if(filterOpEl){
@@ -4801,7 +4864,7 @@
     });
   }
   $('#btnResetFilter').addEventListener('click',()=>{
-    $('#search').value='';
+    const s=$('#search'); if(s){ s.value=''; if(typeof updateClearSearchBtn==='function') updateClearSearchBtn(); }
     $('#filterDate').value='';
     brandFilter[stage]='ALL';
     if(typeof operatorFilter !== 'undefined') operatorFilter[stage]='ALL';
