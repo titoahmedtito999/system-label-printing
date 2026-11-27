@@ -143,6 +143,7 @@
 
   /* Stats */
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+  #recordsStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px;padding:0 0 4px 0}
   .stat{background:var(--card);border-radius:var(--radius);padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);border-inline-start:5px solid var(--accent)}
   .stat .si{width:44px;height:44px;border-radius:12px;background:var(--accent-l);color:var(--accent);display:grid;place-items:center}
   .stat .si svg{width:22px;height:22px}
@@ -2148,6 +2149,7 @@
 
     <!-- ===== VIEW: RECORDS REPORT ===== -->
     <section class="view hidden" id="view-records">
+      <div class="stats" id="recordsStats"></div>
       <div class="card accent">
         <div class="card-head">
           <h2><i data-i="table"></i><span id="tableTitle">Records Report</span></h2>
@@ -3262,7 +3264,9 @@
     if(!id) return;
     try{
       const set = getDeletedRecordIds();
+      if(set.has(String(id))) return; // Already recorded, avoid redundant write
       set.add(String(id));
+      // Write triggers window.storage event in other same-origin tabs automatically
       localStorage.setItem(KEY_DELETED_RECORDS, JSON.stringify([...set]));
     }catch(e){}
   }
@@ -3385,7 +3389,10 @@
       if(msg.action === 'SYNC_STAGE' && msg.stage && Array.isArray(msg.data)){
         isApplyingRemoteChange = true;
         try{
-          const merged = smartMergeRecords(data[msg.stage], msg.data);
+          // Apply remote deleted IDs first, then merge to ensure deletions propagate
+          const deletedAfterApply = getDeletedRecordIds();
+          const merged = smartMergeRecords(data[msg.stage], msg.data)
+            .filter(r => r && r.id && !deletedAfterApply.has(String(r.id)));
           data[msg.stage] = merged;
           localStorage.setItem(STAGES[msg.stage].key, JSON.stringify(merged));
           localStorage.setItem(STAGES[msg.stage].key + '_backup', JSON.stringify(merged));
@@ -3398,15 +3405,18 @@
       }else if(msg.action === 'FULL_SYNC' && msg.payload){
         isApplyingRemoteChange = true;
         try{
+          const deletedAfterApply = getDeletedRecordIds();
           if(Array.isArray(msg.payload.acetate)){
-            const merged = smartMergeRecords(data.acetate, msg.payload.acetate);
+            const merged = smartMergeRecords(data.acetate, msg.payload.acetate)
+              .filter(r => r && r.id && !deletedAfterApply.has(String(r.id)));
             data.acetate = merged;
             localStorage.setItem(STAGES.acetate.key, JSON.stringify(merged));
             localStorage.setItem(STAGES.acetate.key + '_backup', JSON.stringify(merged));
             persistToIndexedDB('acetate', merged);
           }
           if(Array.isArray(msg.payload.sticker)){
-            const merged = smartMergeRecords(data.sticker, msg.payload.sticker);
+            const merged = smartMergeRecords(data.sticker, msg.payload.sticker)
+              .filter(r => r && r.id && !deletedAfterApply.has(String(r.id)));
             data.sticker = merged;
             localStorage.setItem(STAGES.sticker.key, JSON.stringify(merged));
             localStorage.setItem(STAGES.sticker.key + '_backup', JSON.stringify(merged));
@@ -4066,7 +4076,7 @@
       if(k==='acetate') lastAcetatePoRecord = Object.assign({}, r);
       toast('Record saved successfully');
       resetForm(k,true);
-      renderEntry();
+      render();
     }
 
     f.addEventListener('submit',e=>{
@@ -4097,7 +4107,7 @@
         toast('Record updated successfully','warn');
       }
       resetForm(k,true);
-      renderEntry();
+      render();
       if(returnTo){ const v=returnTo; returnTo=null; setView(v); }
     });
     $('[data-act=clear]',f).addEventListener('click', async ()=>{
@@ -4290,6 +4300,16 @@
     return out;
   }
   function renderRecords(){
+    // ---- LIVE Stats for Records Report ----
+    const _st=STAGES[stage], _all=data[stage], _today=_all.filter(r=>r.date===todayStr());
+    const rsDiv=$('#recordsStats');
+    if(rsDiv){
+      let _s=stat('list','Total Records',fmt(_all.length))+
+        _st.metrics.map(m=>stat(m.f==='totalCarton'?'pkg':'sum',m.l,fmt(sumF(_all,m.f)))).join('')+
+        stat('cal',"Today's Records",fmt(_today.length));
+      if(_st.metrics.length===1) _s+=stat('pkg',"Today's Total",fmt(sumF(_today,_st.metrics[0].f)));
+      rsDiv.innerHTML=_s;
+    }
     // Populate operator filter options preserving selection
     const opEl = $('#filterOperator');
     if(opEl){
@@ -5527,6 +5547,7 @@
         action:action,
         stage:stage,
         data:data[stage],
+        deletedIds:Array.from(getDeletedRecordIds()),
         sender:currentSession?(currentSession.name||currentSession.username):'Operator',
         senderId:CLIENT_INSTANCE_ID,
         timestamp:Date.now()
@@ -5563,6 +5584,7 @@
           acetate:data.acetate,
           sticker:data.sticker
         },
+        deletedIds:Array.from(getDeletedRecordIds()),
         sender:currentSession?(currentSession.name||currentSession.username):'Operator',
         senderId:CLIENT_INSTANCE_ID,
         timestamp:Date.now()
@@ -5691,7 +5713,13 @@
           if(msg.action==='SYNC_STAGE'&&msg.stage&&Array.isArray(msg.data)){
             isApplyingRemoteChange=true;
             try{
-              const merged = smartMergeRecords(data[msg.stage], msg.data);
+              // Apply deletedIds from message payload first so deletions propagate cross-device
+              if(Array.isArray(msg.deletedIds)){
+                msg.deletedIds.forEach(id=>recordDeletedId(id));
+              }
+              const deletedNow=getDeletedRecordIds();
+              const merged = smartMergeRecords(data[msg.stage], msg.data)
+                .filter(r=>r&&r.id&&!deletedNow.has(String(r.id)));
               data[msg.stage] = merged;
               localStorage.setItem(STAGES[msg.stage].key, JSON.stringify(merged));
               localStorage.setItem(STAGES[msg.stage].key + '_backup', JSON.stringify(merged));
@@ -5716,15 +5744,21 @@
             if(msg.payload&&typeof msg.payload==='object'){
               isApplyingRemoteChange=true;
               try{
+                if(Array.isArray(msg.deletedIds)){
+                  msg.deletedIds.forEach(id=>recordDeletedId(id));
+                }
+                const deletedNow=getDeletedRecordIds();
                 if(Array.isArray(msg.payload.acetate)){
-                  const merged = smartMergeRecords(data.acetate, msg.payload.acetate);
+                  const merged = smartMergeRecords(data.acetate, msg.payload.acetate)
+                    .filter(r=>r&&r.id&&!deletedNow.has(String(r.id)));
                   data.acetate = merged;
                   localStorage.setItem(STAGES.acetate.key, JSON.stringify(merged));
                   localStorage.setItem(STAGES.acetate.key + '_backup', JSON.stringify(merged));
                   persistToIndexedDB('acetate', merged);
                 }
                 if(Array.isArray(msg.payload.sticker)){
-                  const merged = smartMergeRecords(data.sticker, msg.payload.sticker);
+                  const merged = smartMergeRecords(data.sticker, msg.payload.sticker)
+                    .filter(r=>r&&r.id&&!deletedNow.has(String(r.id)));
                   data.sticker = merged;
                   localStorage.setItem(STAGES.sticker.key, JSON.stringify(merged));
                   localStorage.setItem(STAGES.sticker.key + '_backup', JSON.stringify(merged));
@@ -5947,11 +5981,30 @@
 
   // Live cross-tab / cross-window synchronization for unified data across all users
   window.addEventListener('storage',e=>{
-    if(KEYS.some(k=>STAGES[k].key===e.key)){
+    // Handle deletedIds key change – update deletion list first, then filter local data
+    if(e.key===KEY_DELETED_RECORDS){
+      const deleted=getDeletedRecordIds();
+      KEYS.forEach(k=>{
+        data[k]=(data[k]||[]).filter(r=>r&&r.id&&!deleted.has(String(r.id)));
+        try{
+          localStorage.setItem(STAGES[k].key,JSON.stringify(data[k]));
+          localStorage.setItem(STAGES[k].key+'_backup',JSON.stringify(data[k]));
+        }catch(err){}
+      });
+      render();
+      return;
+    }
+    if(KEYS.some(k=>STAGES[k].key===e.key)||KEYS.some(k=>STAGES[k].key+'_backup'===e.key)){
+      const deleted=getDeletedRecordIds();
       KEYS.forEach(k=>{
         try{
           const val=localStorage.getItem(STAGES[k].key);
-          if(val) data[k]=JSON.parse(val);
+          if(val){
+            const parsed=JSON.parse(val);
+            if(Array.isArray(parsed)){
+              data[k]=smartMergeRecords(data[k],parsed).filter(r=>r&&r.id&&!deleted.has(String(r.id)));
+            }
+          }
         }catch(err){}
       });
       render();
