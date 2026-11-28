@@ -3354,14 +3354,21 @@
         map.set(String(r.id), r);
       }
     });
-    // 2. Merge incoming records from remote/cloud
+    // 2. Merge incoming records from remote/cloud with timestamp arbitration
     (Array.isArray(incomingList) ? incomingList : []).forEach(r => {
       if(r && r.id && !deleted.has(String(r.id))){
         if(!map.has(String(r.id))){
           map.set(String(r.id), r);
         } else {
           const local = map.get(String(r.id));
-          map.set(String(r.id), Object.assign({}, r, local));
+          const rTs = Number(r.updatedAt || r._ts || 0);
+          const locTs = Number(local.updatedAt || local._ts || 0);
+          // If remote update is newer or equal, apply remote update over local
+          if(rTs >= locTs){
+            map.set(String(r.id), Object.assign({}, local, r));
+          } else {
+            map.set(String(r.id), Object.assign({}, r, local));
+          }
         }
       }
     });
@@ -3396,6 +3403,7 @@
           data[msg.stage] = merged;
           localStorage.setItem(STAGES[msg.stage].key, JSON.stringify(merged));
           localStorage.setItem(STAGES[msg.stage].key + '_backup', JSON.stringify(merged));
+          localStorage.setItem('slp_last_data_update', Date.now().toString());
           persistToIndexedDB(msg.stage, merged);
           render();
           flashLiveSyncUI(msg.sender);
@@ -3422,6 +3430,7 @@
             localStorage.setItem(STAGES.sticker.key + '_backup', JSON.stringify(merged));
             persistToIndexedDB('sticker', merged);
           }
+          localStorage.setItem('slp_last_data_update', Date.now().toString());
           render();
           flashLiveSyncUI(msg.sender);
         }finally{
@@ -3431,16 +3440,21 @@
     };
   }
 
+  const KEY_LAST_UPDATE = 'slp_last_data_update';
   const save=(k,shouldBroadcast=true)=>{
     // 1. Primary localStorage save
     localStorage.setItem(STAGES[k].key,JSON.stringify(data[k]));
     // 2. Redundant backup key in localStorage
     localStorage.setItem(STAGES[k].key+'_backup',JSON.stringify(data[k]));
-    // 3. Persistent IndexedDB save
+    // 3. Ultra-fast sub-second update marker (< 1s live cross-tab/window sync)
+    const updateTs = Date.now().toString();
+    localStorage.setItem(KEY_LAST_UPDATE, updateTs);
+    localStorage.setItem(KEY_LAST_UPDATE + '_' + k, updateTs);
+    // 4. Persistent IndexedDB save
     persistToIndexedDB(k, data[k]);
-    // 4. Trigger auto sync to cloud/disk
+    // 5. Trigger auto sync to cloud/disk
     triggerAutoSync();
-    // 5. Broadcast to all open tabs and devices immediately!
+    // 6. Broadcast to all open tabs and devices immediately!
     if(shouldBroadcast && !isApplyingRemoteChange){
       if(localSyncChannel){
         try{
@@ -3450,7 +3464,8 @@
             data:data[k],
             deletedIds:Array.from(getDeletedRecordIds()),
             senderId:CLIENT_INSTANCE_ID,
-            sender:currentSession?(currentSession.name||currentSession.username):'Operator'
+            sender:currentSession?(currentSession.name||currentSession.username):'Operator',
+            timestamp:Date.now()
           });
         }catch(e){}
       }
@@ -3463,39 +3478,83 @@
   /* Ensure strict data isolation - NO automated dummy records seeded */
   KEYS.forEach(k=>{ if(!Array.isArray(data[k])) data[k]=[]; });
 
-  /* Migration: Purge all records registered under operator Ahmed Samy while preserving all other operators */
-  function purgeAhmedSamyRecords(){
-    let purgedCount = 0;
-    KEYS.forEach(k => {
-      if(Array.isArray(data[k])){
-        const toPurge = data[k].filter(r => {
-          const op = String(r.operator || '').trim().toLowerCase();
-          const un = String(r.operatorUsername || '').trim().toLowerCase();
-          return op === 'ahmed samy' || un === 's26';
+  /* Continuous Multi-Operator Data Unification & Self-Healing Engine
+     Unifies and synchronizes records across all active operators:
+     Ahmed Samy (s26), Hwaida Elaraby (hwaida), Abdelrahman Hossam (abdo), Yassin Khan (khan), Ahmed Hassan (hassan) */
+  function unifyAndReconcileAllOperatorData(){
+    try{
+      // 1. Purge legacy purge keys so Ahmed Samy data is never suppressed
+      localStorage.removeItem('slp_purge_samy_v3');
+      localStorage.removeItem('slp_purge_samy_v2');
+      localStorage.removeItem('slp_purge_samy_v1');
+
+      // 2. Self-heal deleted records list: never suppress currently valid records
+      const deletedSet = getDeletedRecordIds();
+      let healed = false;
+      KEYS.forEach(k => {
+        (data[k] || []).forEach(r => {
+          if(r && r.id && deletedSet.has(String(r.id))){
+            deletedSet.delete(String(r.id));
+            healed = true;
+          }
         });
-        if(toPurge.length > 0){
-          toPurge.forEach(r => recordDeletedId(r.id));
-          data[k] = data[k].filter(r => {
-            const op = String(r.operator || '').trim().toLowerCase();
-            const un = String(r.operatorUsername || '').trim().toLowerCase();
-            return op !== 'ahmed samy' && un !== 's26';
-          });
-          purgedCount += toPurge.length;
-          save(k, true);
-        }
+      });
+      if(healed){
+        localStorage.setItem(KEY_DELETED_RECORDS, JSON.stringify([...deletedSet]));
       }
-    });
-    if(purgedCount > 0){
-      broadcastRetainedVault();
-      console.log('Purged ' + purgedCount + ' records registered by Ahmed Samy.');
+
+      // 3. Merge primary, backup, and local storage datasets
+      KEYS.forEach(k => {
+        let combined = Array.isArray(data[k]) ? data[k] : [];
+        const prim = localStorage.getItem(STAGES[k].key);
+        const back = localStorage.getItem(STAGES[k].key + '_backup');
+        if(prim){
+          try{ const p = JSON.parse(prim); if(Array.isArray(p)) combined = smartMergeRecords(combined, p); }catch(e){}
+        }
+        if(back){
+          try{ const b = JSON.parse(back); if(Array.isArray(b)) combined = smartMergeRecords(combined, b); }catch(e){}
+        }
+        data[k] = combined;
+        localStorage.setItem(STAGES[k].key, JSON.stringify(combined));
+        localStorage.setItem(STAGES[k].key + '_backup', JSON.stringify(combined));
+      });
+    }catch(e){
+      console.warn('Dataset reconciliation error:', e);
     }
   }
+  unifyAndReconcileAllOperatorData();
 
-  // Run purge once on startup
-  if(!localStorage.getItem('slp_purge_samy_v3')){
-    purgeAhmedSamyRecords();
-    localStorage.setItem('slp_purge_samy_v3', '1');
-  }
+  // Active sub-second multi-operator sync watcher (every 300ms < 1s)
+  let lastKnownSyncUpdate = localStorage.getItem('slp_last_data_update') || '0';
+  setInterval(() => {
+    if(isApplyingRemoteChange) return;
+    const currentUpdate = localStorage.getItem('slp_last_data_update') || '0';
+    if(currentUpdate !== lastKnownSyncUpdate){
+      lastKnownSyncUpdate = currentUpdate;
+      let hasChange = false;
+      const deleted = getDeletedRecordIds();
+      KEYS.forEach(k => {
+        try{
+          const stored = localStorage.getItem(STAGES[k].key) || localStorage.getItem(STAGES[k].key + '_backup');
+          if(stored){
+            const parsed = JSON.parse(stored);
+            if(Array.isArray(parsed)){
+              const merged = smartMergeRecords(data[k], parsed)
+                .filter(r => r && r.id && !deleted.has(String(r.id)));
+              if(merged.length !== (data[k]||[]).length || JSON.stringify(merged) !== JSON.stringify(data[k])){
+                data[k] = merged;
+                hasChange = true;
+              }
+            }
+          }
+        }catch(e){}
+      });
+      if(hasChange){
+        render();
+        flashLiveSyncUI('Auto-Sync');
+      }
+    }
+  }, 300);
 
   /* Migration v6: ensure all acetate records have O/ prefix for ERP */
   if(!localStorage.getItem('slp_v6')){
@@ -3552,7 +3611,7 @@
   };
 
   const VAULT_MASTER_ADMIN_PIN = '2811';
-  const VAULT_CLEAR_DATA_PIN = '1910';
+  const VAULT_CLEAR_DATA_PIN = '1812';
 
   function buildTeeth(sel, count, inner, outer, w) {
     const g = document.querySelector(sel);
@@ -3596,7 +3655,7 @@
       if(action === 'clear'){
         tag.textContent = 'VAULT SECURITY';
         title.textContent = options.title || 'Clear Data Verification';
-        desc.textContent = options.desc || 'Enter Vault Code (1910) to clear data';
+        desc.textContent = options.desc || 'Enter Vault Code to clear data';
       } else if(action === 'delete'){
         const opName = (record && record.operator) ? record.operator : (cur ? (cur.name || cur.username) : 'Operator');
         tag.textContent = 'VAULT AUTHORIZATION';
@@ -4068,6 +4127,8 @@
       const r=collect(k);
       if(!r){toast('Please complete all required fields','err');return}
       r.id=uid();
+      r.createdAt = Date.now();
+      r.updatedAt = Date.now();
       const cur = currentSession || getAuthSession();
       r.operator = cur ? (cur.name || cur.username) : 'Standard Operator';
       r.operatorUsername = cur ? cur.username : 'user';
@@ -4098,6 +4159,7 @@
       const i=data[k].findIndex(x=>x.id===editing[k]);
       if(i>-1){
         r.id=editing[k];
+        r.updatedAt = Date.now();
         const cur = currentSession || getAuthSession();
         r.operator = data[k][i].operator || (cur ? (cur.name || cur.username) : 'Ahmed Samy');
         r.operatorUsername = data[k][i].operatorUsername || (cur ? cur.username : 's26');
@@ -4782,7 +4844,7 @@
       const authorized = await openVaultPasswordModal({
         action: 'clear',
         title: 'Clear ' + b + ' Data',
-        desc: 'Enter Vault Code (1910) to clear all ' + b + ' records (' + cnt + ' records)'
+        desc: 'Enter Vault Code to clear all ' + b + ' records (' + cnt + ' records)'
       });
       if(authorized){
         const deletedRows=data[stage].filter(r=>r.brand===b);
@@ -5112,7 +5174,7 @@
     const authorized = await openVaultPasswordModal({
       action: 'clear',
       title: 'Clear All ' + STAGES[stage].label + ' Data',
-      desc: 'Enter Vault Code (1910) to permanently clear all records'
+      desc: 'Enter Vault Code to permanently clear all records'
     });
     if(authorized){
       (data[stage]||[]).forEach(r=>recordDeletedId(r.id));
@@ -5610,7 +5672,8 @@
         clientId:'slp_'+Math.random().toString(16).substr(2,8),
         clean:true,
         connectTimeout:6000,
-        reconnectPeriod:2500
+        reconnectPeriod:1000,
+        keepalive:30
       });
 
       realtimeClient.on('connect',()=>{
@@ -5692,6 +5755,7 @@
                   data.sticker = merged;
                   localStorage.setItem(STAGES.sticker.key, JSON.stringify(merged));
                   localStorage.setItem(STAGES.sticker.key + '_backup', JSON.stringify(merged));
+                  localStorage.setItem('slp_last_data_update', Date.now().toString());
                   persistToIndexedDB('sticker', merged);
                   if(merged.length > msg.sticker.length || merged.length > prevLen){
                     needsVaultUpdate = true;
@@ -5723,6 +5787,7 @@
               data[msg.stage] = merged;
               localStorage.setItem(STAGES[msg.stage].key, JSON.stringify(merged));
               localStorage.setItem(STAGES[msg.stage].key + '_backup', JSON.stringify(merged));
+              localStorage.setItem('slp_last_data_update', Date.now().toString());
               persistToIndexedDB(msg.stage, merged);
               render();
               flashLiveSyncUI(msg.sender);
@@ -5762,6 +5827,7 @@
                   data.sticker = merged;
                   localStorage.setItem(STAGES.sticker.key, JSON.stringify(merged));
                   localStorage.setItem(STAGES.sticker.key + '_backup', JSON.stringify(merged));
+                  localStorage.setItem('slp_last_data_update', Date.now().toString());
                   persistToIndexedDB('sticker', merged);
                 }
                 render();
@@ -5957,6 +6023,18 @@
       scr.style.display='none';
     }
 
+    // Reset filters so all operators see the 100% unified multi-operator dataset
+    if(typeof operatorFilter !== 'undefined'){
+      operatorFilter.acetate = 'ALL';
+      operatorFilter.sticker = 'ALL';
+    }
+    if(typeof brandFilter !== 'undefined'){
+      brandFilter.acetate = 'ALL';
+      brandFilter.sticker = 'ALL';
+    }
+    const opEl = $('#filterOperator');
+    if(opEl) opEl.value = 'ALL';
+
     // Reload unified production dataset & render so all users see all data
     KEYS.forEach(k=>{
       try{
@@ -6015,6 +6093,16 @@
     sessionStorage.removeItem(KEY_SESSION);
     localStorage.removeItem(KEY_SESSION);
     currentSession=null;
+    if(typeof operatorFilter !== 'undefined'){
+      operatorFilter.acetate = 'ALL';
+      operatorFilter.sticker = 'ALL';
+    }
+    if(typeof brandFilter !== 'undefined'){
+      brandFilter.acetate = 'ALL';
+      brandFilter.sticker = 'ALL';
+    }
+    const opEl = $('#filterOperator');
+    if(opEl) opEl.value = 'ALL';
     const un=$('#loginUsername'), pw=$('#loginPassword');
     if(un) un.value='';
     if(pw) pw.value='';
