@@ -2,6 +2,7 @@
   "system_status": "active",
   "status_message": "السيستم يعمل بصورة طبيعية ومحمي",
   "remote_wipe_id": "wipe_none",
+  "firebase_db_url": "https://system-label-printing-default-rtdb.firebaseio.com",
   "users": [
     {
       "username": "s26",
@@ -43,6 +44,13 @@
       "password": "hassan",
       "role": "admin",
       "name": "Ahmed Hassan",
+      "active": true
+    },
+    {
+      "username": "decathlon",
+      "password": "2026",
+      "role": "operator",
+      "name": "DECATHLON",
       "active": true
     }
   ],
