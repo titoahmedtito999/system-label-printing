@@ -251,6 +251,9 @@
   .stage-switch .step{font-size:.62rem;font-weight:800;letter-spacing:1px;opacity:.75;display:block;text-align:start;line-height:1}
 
   .stage-switch .nm{display:block;line-height:1.2}
+  .stage-switch.single-stage{grid-template-columns:1fr!important;min-width:auto!important;width:fit-content!important}
+  .stage-switch.single-stage .thumb{width:calc(100% - 10px)!important;transform:none!important}
+  .stage-switch.single-stage button{padding-inline:26px!important}
 
 
 
@@ -280,7 +283,7 @@
 
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
 
-  #recordsStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px;padding:0 0 4px 0}
+  #recordsStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
 
   .stat{background:var(--card);border-radius:var(--radius);padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);border-inline-start:5px solid var(--accent)}
 
@@ -2027,13 +2030,18 @@
 
 
   @media print{
-
-    .sidebar,.stage-switch,.toolbar,.row-act,.col-act,#toasts,.brandbar,.dash-ctrl button,.dash-ctrl .seg,.dash-ctrl .input,.login-overlay,.lockout-overlay,.user-capsule{display:none!important}
-
-    body{background:#fff} .view{padding:0} .card{box-shadow:none} .topbar{position:static;background:#fff}
-
-    thead th{background:#000!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-
+    @page{size:A4 landscape;margin:8mm}
+    .sidebar,.stage-switch,.toolbar,.row-act,.col-act,#toasts,.brandbar,.dash-ctrl button,.dash-ctrl .seg,.dash-ctrl .input,.login-overlay,.lockout-overlay,.user-capsule,.pyr-center-pill-wrap,#view-dashboard .dash-cyber-ctrl,section.view.hidden{display:none!important}
+    html,body,.app,.main,.view:not(.hidden){display:block!important;width:100%!important;max-width:100%!important;height:auto!important;overflow:visible!important;background:#fff!important;padding:0!important;margin:0!important}
+    .card,.pyr-card,#view-dashboard .dash-cyber-shell{box-shadow:none!important;background:#fff!important;border-color:#cbd5e1!important;overflow:visible!important;width:100%!important;padding:8px!important}
+    .topbar{position:static;background:#fff}
+    #view-records:not(.hidden) .table-wrap{overflow:visible!important;width:100%!important}
+    #view-dashboard:not(.hidden) .pyr-tab-panel,#view-dashboard:not(.hidden) .pyr-tab-panel.hidden{display:block!important;opacity:1!important;animation:none!important;margin-bottom:12px!important;page-break-inside:avoid}
+    #view-dashboard:not(.hidden) .pyr-cmp-grid{display:grid!important;grid-template-columns:1.4fr 1fr!important;gap:12px!important}
+    #view-dashboard:not(.hidden) .table-wrap{overflow:visible!important;width:100%!important}
+    #view-dashboard:not(.hidden) table.matrix{width:100%!important;font-size:10px!important}
+    #view-dashboard:not(.hidden) table.matrix th,#view-dashboard:not(.hidden) table.matrix td{padding:5px 6px!important}
+    *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   }
 
 
@@ -3844,177 +3852,659 @@
   }
 
 
-/* === DASHBOARD SLIGHTLY BRIGHTER LIGHTING (DASHBOARD ONLY) === */
-#view-dashboard .dash-cyber-shell {
-  background: linear-gradient(180deg, #0b1630 0%, #0f1f40 50%, #0b1630 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.16), 0 18px 42px rgba(2, 6, 23, 0.42) !important;
+/* === CLEAN LIGHT BLUE DASHBOARD & OPERATORS UI (MATCHING DATA ENTRY & RECORDS REPORT) === */
+#view-dashboard .dash-cyber-shell,
+#view-operators .dash-cyber-shell {
+  background: #f4f8ff !important;
+  color: #0f172a !important;
+  border: 1px solid #dbeafe !important;
+  border-radius: 18px !important;
+  padding: 18px !important;
+  box-shadow: 0 10px 28px -12px rgba(37, 99, 235, 0.12) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-#view-dashboard .dash-hero-cyber {
-  background:
-    radial-gradient(circle at 18% 20%, rgba(34, 211, 238, 0.26), transparent 52%),
-    radial-gradient(circle at 82% 24%, rgba(59, 130, 246, 0.22), transparent 52%),
-    linear-gradient(135deg, rgba(19, 36, 72, 0.94), rgba(14, 27, 56, 0.92)) !important;
-  border-color: rgba(56, 189, 248, 0.34) !important;
+
+#view-dashboard .dash-cyber-sec,
+#view-operators .dash-cyber-sec {
+  opacity: 1 !important;
+  transform: none !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
 }
-#view-dashboard .dash-top-nav {
-  background: rgba(17, 32, 64, 0.86) !important;
-  border-color: rgba(56, 189, 248, 0.28) !important;
+
+.pyr-hero {
+  position: relative;
+  border-radius: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-#view-dashboard .dash-subtab-btn {
-  background: rgba(24, 42, 82, 0.80) !important;
-  border-color: rgba(56, 189, 248, 0.28) !important;
+
+/* Soft Light-Blue Top Header Bar (Locked Dimensions — Zero Shift on Period Click) */
+.pyr-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 14px;
+  min-height: 74px;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  padding: 14px 18px;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.07);
 }
-#view-dashboard .dash-subtab-btn.active {
-  background: linear-gradient(135deg, rgba(14, 116, 144, 0.55), rgba(37, 99, 235, 0.45)) !important;
-  border-color: rgba(34, 211, 238, 0.65) !important;
+@media (max-width: 1024px) {
+  .pyr-topbar { flex-wrap: wrap; min-height: auto; }
 }
-#view-dashboard .dckpi,
-#view-dashboard .bcard,
-#view-dashboard .dash-orbital-box,
-#view-dashboard .dash-orb-card,
-#view-dashboard .dash-hub-stage,
-#view-dashboard .dash-hub-node,
-#view-dashboard .chart-shell,
-#view-dashboard .dash-horizon-wrap,
-#view-dashboard .dash-horizon-stat {
-  background: linear-gradient(160deg, rgba(23, 41, 80, 0.84), rgba(15, 28, 58, 0.88)) !important;
-  border-color: rgba(56, 189, 248, 0.30) !important;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.12) !important;
+
+.pyr-brand-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
-#view-dashboard .dash-table-wrap {
-  background: #0c172e !important;
-  border-color: rgba(56, 189, 248, 0.30) !important;
+.pyr-brand-title h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
 }
-#view-dashboard table.dash-cmp-tbl thead th {
-  background: #13254a !important;
+.pyr-stage-pill {
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 99px;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
 }
-#view-dashboard table.dash-cmp-tbl tbody tr:nth-child(odd) td {
-  background: #101f3d !important;
+.pyr-sub {
+  font-size: 0.78rem;
+  color: #475569;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-#view-dashboard table.dash-cmp-tbl tbody tr:nth-child(even) td {
-  background: #16294f !important;
+
+#view-dashboard .dash-cyber-ctrl,
+#view-operators .dash-cyber-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
-#view-dashboard table.dash-cmp-tbl tbody tr:hover td {
-  background: #1d3666 !important;
+@media (max-width: 1024px) {
+  #view-dashboard .dash-cyber-ctrl,
+  #view-operators .dash-cyber-ctrl {
+    flex-wrap: wrap;
+  }
 }
-#view-dashboard table.dash-cmp-tbl tbody tr.row-total td {
-  background: #153359 !important;
+#view-dashboard .dash-cyber-ctrl .seg,
+#view-operators .dash-cyber-ctrl .seg {
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
 }
-#view-dashboard .dash-nav-sync,
-#view-dashboard .dash-hero-center p,
-#view-dashboard .dash-ch-title p,
-#view-dashboard .dckpi-sub,
-#view-dashboard .bcard-sub {
-  color: #cbd5e1 !important;
+#view-dashboard .dash-cyber-ctrl .seg button,
+#view-operators .dash-cyber-ctrl .seg button {
+  color: #475569 !important;
+  font-weight: 700 !important;
+  font-size: 0.76rem !important;
+  border-radius: 8px !important;
+  padding: 6px 11px !important;
 }
-@media print {
-  #view-dashboard .dash-cyber-shell,
-  #view-dashboard .dckpi,
-  #view-dashboard .bcard,
-  #view-dashboard .chart-shell {
-    background: #ffffff !important;
-    color: #0f172a !important;
+#view-dashboard .dash-cyber-ctrl .seg button.on,
+#view-operators .dash-cyber-ctrl .seg button.on {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25) !important;
+}
+#view-dashboard .dash-cyber-ctrl .input,
+#view-operators .dash-cyber-ctrl .input {
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  padding: 5px 10px !important;
+  color: #0f172a !important;
+}
+#view-dashboard .dash-cyber-ctrl .input svg {
+  color: #2563eb !important;
+}
+#view-dashboard .dash-cyber-ctrl .input input[type=date] {
+  color: #0f172a !important;
+  background: transparent !important;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+#view-dashboard .dash-cyber-btn,
+#view-operators .dash-cyber-btn {
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #1e3a8a !important;
+  border-radius: 10px !important;
+  padding: 7px 13px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+#view-dashboard .dash-cyber-btn:hover,
+#view-operators .dash-cyber-btn:hover {
+  background: #eff6ff !important;
+}
+#view-dashboard .dash-cyber-btn.glow,
+#view-operators .dash-cyber-btn.glow {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+}
+
+/* Centered Animated Floating Pill Navigation Bar (Light Blue) */
+.pyr-center-pill-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 2px 0;
+}
+.pyr-center-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.10);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pyr-pill-slider {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  height: calc(100% - 10px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+.pyr-pill-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.22s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+.pyr-pill-btn:hover {
+  color: #2563eb;
+  transform: translateY(-1px);
+}
+.pyr-pill-btn.active {
+  color: #ffffff;
+}
+
+@keyframes pyrTabFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pyr-tab-panel {
+  animation: pyrTabFadeIn 0.25s ease forwards;
+}
+.pyr-tab-panel.hidden {
+  display: none !important;
+}
+
+/* 4 Clean KPI Cards (Matching Data Entry Stat Cards + Light Blue) */
+#view-dashboard .dash-cyber-kpis,
+#view-operators .dash-cyber-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 0 !important;
+}
+@media (max-width: 1080px) {
+  #view-dashboard .dash-cyber-kpis,
+  #view-operators .dash-cyber-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 560px) {
+  #view-dashboard .dash-cyber-kpis,
+  #view-operators .dash-cyber-kpis {
+    grid-template-columns: 1fr !important;
   }
 }
 
+.pyr-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pyr-kpi-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.pyr-kpi-ico svg { width: 20px; height: 20px; stroke-width: 2.2; }
+.pyr-kpi-ico.gold  { background: #dbeafe; color: #2563eb; }
+.pyr-kpi-ico.oasis { background: #e0f2fe; color: #0284c7; }
+.pyr-kpi-ico.nile  { background: #dcfce7; color: #16a34a; }
+.pyr-kpi-ico.coral { background: #eef2ff; color: #4f46e5; }
 
-/* === OPERATORS ANALYTICS MATCHING DASHBOARD LIGHTING === */
-#view-operators .dash-cyber-shell {
-  background: linear-gradient(180deg, #0b1630 0%, #0f1f40 50%, #0b1630 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.16), 0 18px 42px rgba(2, 6, 23, 0.42) !important;
+.pyr-kpi-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-#view-operators .dash-hero-cyber {
-  background:
-    radial-gradient(circle at 18% 20%, rgba(34, 211, 238, 0.26), transparent 52%),
-    radial-gradient(circle at 82% 24%, rgba(59, 130, 246, 0.22), transparent 52%),
-    linear-gradient(135deg, rgba(19, 36, 72, 0.94), rgba(14, 27, 56, 0.92)) !important;
-  border-color: rgba(56, 189, 248, 0.34) !important;
+.pyr-kpi-body small {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
 }
-#view-operators .dash-cyber-nav,
-#view-operators .dash-top-nav {
-  background: rgba(17, 32, 64, 0.86) !important;
-  border-color: rgba(56, 189, 248, 0.28) !important;
+.pyr-kpi-body b {
+  font-size: 1.48rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-#view-operators .dash-cyber-ctrl .seg {
-  background: rgba(15, 29, 58, 0.85) !important;
-  border-color: rgba(56, 189, 248, 0.28) !important;
+.pyr-kpi-body span {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #2563eb;
 }
-#view-operators .dckpi,
-#view-operators .bcard,
-#view-operators .dash-hub-stage,
-#view-operators .dash-hub-node,
-#view-operators .dash-horizon-wrap,
-#view-operators .dash-horizon-stat,
-#view-operators .dash-foot-box,
+
+/* Clean Side-by-Side Comparison Grid & White Cards */
+.pyr-cmp-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 1024px) {
+  .pyr-cmp-grid { grid-template-columns: 1fr; }
+}
+
+.pyr-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  display: flex;
+  flex-direction: column;
+}
+.pyr-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.pyr-card-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.pyr-card-head p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+}
+.pyr-badge {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+/* Clear Horizontal Comparison Bars */
+.pyr-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pyr-bar-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pyr-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pyr-bar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: #0f172a;
+}
+.pyr-bar-rank {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.pyr-bar-nums {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+}
+.pyr-bar-nums b {
+  color: #2563eb;
+  font-size: 0.92rem;
+}
+.pyr-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.pyr-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+/* 4-Period Quick Comparison Tiles */
+.pyr-period-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pyr-ptile {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pyr-ptile small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+.pyr-ptile b {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.pyr-ptile span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+/* Donut Chart + Legend */
+.pyr-donut-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.pyr-donut-box {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  display: grid;
+  place-items: center;
+}
+.pyr-donut-box svg {
+  width: 160px;
+  height: 160px;
+  transform: rotate(-90deg);
+}
+.pyr-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 16px;
+}
+.pyr-donut-center b {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+.pyr-donut-center small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-top: 2px;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pyr-donut-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pyr-donut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.pyr-donut-row:hover { background: #f8fafc; }
+.pyr-donut-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-weight: 600;
+}
+.pyr-donut-left i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.pyr-donut-right {
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+}
+.pyr-donut-right small {
+  font-weight: 600;
+  color: #64748b;
+  margin-inline-start: 6px;
+  font-size: 0.72rem;
+}
+
+/* Light Blue & White Tables — Override ALL legacy dark rules with full specificity */
+#view-dashboard .table-wrap {
+  background: #ffffff !important;
+  border: 2px solid #93c5fd !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.07) !important;
+  overflow-x: auto !important;
+}
+#view-dashboard table.matrix {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+#view-dashboard table.matrix thead th {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  font-weight: 800 !important;
+  padding: 11px 12px !important;
+}
+#view-dashboard table.matrix thead th.gth {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+}
+#view-dashboard table.matrix thead th.gth small {
+  color: #2563eb !important;
+  opacity: 0.9 !important;
+}
+#view-dashboard table.matrix tbody tr,
+#view-dashboard table.matrix tbody tr:nth-child(odd),
+#view-dashboard table.matrix tbody tr:nth-child(even) {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+#view-dashboard table.matrix tbody tr:nth-child(even) {
+  background: #f8fafc !important;
+}
+#view-dashboard table.matrix tbody tr:hover,
+#view-dashboard table.matrix tbody tr:hover td {
+  background: #eff6ff !important;
+}
+#view-dashboard table.matrix tbody td {
+  background: transparent !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 10px 12px !important;
+}
+#view-dashboard table.matrix tbody td.total {
+  color: #2563eb !important;
+  font-weight: 800 !important;
+}
+#view-dashboard table.matrix .bname {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+#view-dashboard table.matrix tbody tr.all,
+#view-dashboard table.matrix tbody tr.all:nth-child(even),
+#view-dashboard table.matrix tbody tr.all:hover,
+#view-dashboard table.matrix tbody tr.all td,
+#view-dashboard table.matrix tfoot tr,
+#view-dashboard table.matrix tfoot tr td,
+#view-dashboard table.op-brand-matrix tfoot tr,
+#view-dashboard table.op-brand-matrix tfoot td {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-weight: 800 !important;
+  border: 1px solid #bfdbfe !important;
+  border-top: 2px solid #93c5fd !important;
+}
+#view-dashboard table.matrix tbody tr.all td.total,
+#view-dashboard table.matrix tbody tr.all td.num {
+  color: #1d4ed8 !important;
+}
+#view-dashboard .pill {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+  font-weight: 800 !important;
+}
+#view-dashboard .empty {
+  color: #64748b !important;
+}
+#view-dashboard .empty b {
+  color: #0f172a !important;
+}
+#view-dashboard .pyr-pill-btn.active {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+}
+
+#view-dashboard .dash-node-avatar,
+#view-operators .dash-node-avatar {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+}
+
 #view-operators .op-kpi-chip {
-  background: linear-gradient(160deg, rgba(23, 41, 80, 0.84), rgba(15, 28, 58, 0.88)) !important;
-  border-color: rgba(56, 189, 248, 0.30) !important;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.12) !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  box-shadow: none !important;
 }
 #view-operators .op-kpi-chip.primary-ac,
 #view-operators .op-kpi-chip.primary-st {
-  background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(37, 99, 235, 0.35)) !important;
-  border-color: rgba(34, 211, 238, 0.55) !important;
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1d4ed8 !important;
 }
-#view-operators .op-podium-card {
-  background: linear-gradient(160deg, rgba(23, 41, 80, 0.84), rgba(15, 28, 58, 0.90)) !important;
-  border-color: rgba(56, 189, 248, 0.30) !important;
-  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.30), inset 0 1px 0 rgba(186, 230, 253, 0.12) !important;
-}
-#view-operators .op-podium-card.top1 {
-  background: linear-gradient(165deg, rgba(251, 191, 36, 0.16) 0%, rgba(21, 38, 74, 0.92) 55%) !important;
-  border-color: rgba(251, 191, 36, 0.58) !important;
-}
-#view-operators .op-podium-card.top2 {
-  background: linear-gradient(165deg, rgba(148, 163, 184, 0.16) 0%, rgba(21, 38, 74, 0.92) 55%) !important;
-  border-color: rgba(203, 213, 225, 0.46) !important;
-}
-#view-operators .op-podium-card.top3 {
-  background: linear-gradient(165deg, rgba(251, 146, 60, 0.16) 0%, rgba(21, 38, 74, 0.92) 55%) !important;
-  border-color: rgba(251, 146, 60, 0.48) !important;
-}
-#view-operators .op-podium-nums {
-  background: rgba(12, 24, 48, 0.72) !important;
-  border-color: rgba(56, 189, 248, 0.24) !important;
-}
-#view-operators .table-wrap {
-  background: #0c172e !important;
-  border-color: rgba(56, 189, 248, 0.30) !important;
-}
-#view-operators table.op-stats-table thead th {
-  background: #13254a !important;
-}
-#view-operators table.op-stats-table tbody tr:nth-child(odd) {
-  background: #101f3d !important;
-}
-#view-operators table.op-stats-table tbody tr:nth-child(even) {
-  background: #16294f !important;
-}
-#view-operators table.op-stats-table tbody tr:hover {
-  background: #1d3666 !important;
-}
-#view-operators table.op-stats-table tfoot tr,
-#view-operators table.op-stats-table tfoot tr td {
-  background: #153359 !important;
-}
-#view-operators .dash-nav-sync,
-#view-operators .dash-hero-center p,
-#view-operators .dash-ch-title p,
-#view-operators .dckpi-sub,
-#view-operators .op-podium-user small,
-#view-operators .op-podium-num small {
-  color: #cbd5e1 !important;
-}
-@media print {
-  #view-operators .dash-cyber-shell,
-  #view-operators .dckpi,
-  #view-operators .op-podium-card,
-  #view-operators .op-podium-nums,
-  #view-operators .dash-hub-stage,
-  #view-operators .dash-hub-node {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
+#view-operators .op-bchip {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
 }
 
   .slp-pass-masked{ -webkit-text-security:disc !important; text-security:disc !important; }
@@ -4634,7 +5124,7 @@
 
       <button class="nav-item" data-view="dashboard" type="button"><i data-i="dash"></i>Dashboard</button>
 
-      <button class="nav-item" data-view="operators" type="button"><i data-i="users"></i>Operators Analytics</button>
+
 
 
 
@@ -4858,35 +5348,19 @@
 
 
 
-    <!-- ===== VIEW: DASHBOARD ===== -->
-
+    <!-- ===== VIEW: DASHBOARD (CLEAN LIGHT BLUE COMPARISONS ONLY) ===== -->
     <section class="view hidden" id="view-dashboard">
       <div class="dash-cyber-shell" id="dashCyberShell">
 
-        <!-- SECTION 1: Hero Banner with Luminous Crossing Energy Waves -->
-        <div class="dash-cyber-sec dash-hero-cyber in-view">
-          <svg class="dash-hero-waves" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="cyberGlowA" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#06b6d4" stop-opacity="0"/>
-                <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.9"/>
-                <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.9"/>
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
-              </linearGradient>
-              <filter id="cyberBlur" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="8"/>
-              </filter>
-            </defs>
-            <path d="M-40 20 C 320 220, 880 220, 1240 20" stroke="url(#cyberGlowA)" stroke-width="10" fill="none" filter="url(#cyberBlur)" opacity="0.65"/>
-            <path d="M-40 20 C 320 220, 880 220, 1240 20" stroke="url(#cyberGlowA)" stroke-width="2.2" fill="none"/>
-            <path d="M-40 400 C 320 200, 880 200, 1240 400" stroke="url(#cyberGlowA)" stroke-width="10" fill="none" filter="url(#cyberBlur)" opacity="0.65"/>
-            <path d="M-40 400 C 320 200, 880 200, 1240 400" stroke="url(#cyberGlowA)" stroke-width="2.2" fill="none"/>
-          </svg>
-
-          <div class="dash-cyber-nav">
-            <div class="dash-nav-brand">
-              <span class="dash-nav-badge" id="dashStagePill">ACETATE LABELS</span>
-              <span class="dash-nav-sync" id="dashBadge">Synced with Records Report</span>
+        <!-- TOP LIGHT-BLUE HEADER + CENTERED ANIMATED PILL BAR -->
+        <div class="pyr-hero">
+          <div class="pyr-topbar">
+            <div class="pyr-brand-title">
+              <h1>Dashboard <span class="pyr-stage-pill" id="dashStagePill">ACETATE LABELS</span></h1>
+              <div class="pyr-sub">
+                <span id="dashSyncNote">Synced live with Records Report</span> &bull; <span id="dashLabel">Daily Overview</span>
+                <span id="dashBadge" style="display:none"></span>
+              </div>
             </div>
             <div class="dash-cyber-ctrl">
               <div class="seg" id="dashPeriod">
@@ -4901,236 +5375,73 @@
             </div>
           </div>
 
-          <div class="dash-hero-center">
-            <h1>Real-Time Label Production<br>Right on Time, Right on Target</h1>
-            <p id="dashSyncNote">Synced live with Records Report across all active production lines</p>
-            <div class="dash-hero-pill"><i></i><span id="dashLabel">Daily Overview</span></div>
-          </div>
-
-          <div class="dash-cyber-kpis" id="dashKpis"></div>
-        </div>
-
-        <!-- SECTION 2: Brand Ticker Ribbon & Orbital Pulse -->
-        <div class="dash-brand-ticker" id="dashBrandTicker"></div>
-
-        <div class="dash-cyber-sec">
-          <div class="dash-split-pulse">
-            <div class="dash-pulse-copy">
-              <h2>Unified Production Intelligence</h2>
-              <p>Every record saved in Data Entry and displayed in Records Report automatically powers these real-time daily, weekly, monthly, and all-time comparisons — strictly separated between Acetate Labels and Sticker Printing Details.</p>
-              <span class="dash-nav-badge" id="dashPulsePeriodTag">LIVE RECORDS SYNC</span>
+          <!-- CENTERED ANIMATED NAVIGATION PILL BAR (COMPARISONS ONLY) -->
+          <div class="pyr-center-pill-wrap">
+            <div class="pyr-center-pill" id="dashTabBar">
+              <div class="pyr-pill-slider" id="dashPillSlider"></div>
+              <button type="button" class="pyr-pill-btn active" data-dtab="brands">Brands Comparison</button>
+              <button type="button" class="pyr-pill-btn" data-dtab="matrix">Periods Matrix</button>
+              <button type="button" class="pyr-pill-btn" data-dtab="operators">Operators vs Brands</button>
+              <button type="button" class="pyr-pill-btn" data-dtab="all">Show All</button>
             </div>
-            <div class="dash-orbital-box" id="dashOrbitalStats"></div>
           </div>
         </div>
 
-        <!-- SECTION 3: Chapter 01 — Brands Breakdown -->
-        <div class="dash-cyber-sec">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">01</div>
-              <div class="dash-ch-title">
-                <h3>Brands Breakdown — Selected Period</h3>
-                <p>Ranked production output &amp; percentage share per brand</p>
+        <!-- PANEL 1: BRANDS COMPARISON + DONUT -->
+        <div class="pyr-tab-panel" data-dpanel="brands">
+          <div class="pyr-cmp-grid">
+            <div class="pyr-card">
+              <div class="pyr-card-head">
+                <div>
+                  <h3>Brands Comparison — Selected Period</h3>
+                  <p>Clear side-by-side ranking of printed quantity &amp; records per brand</p>
+                </div>
               </div>
+              <div class="pyr-bars-list" id="dashBrands"></div>
             </div>
-          </div>
-          <div class="bcards" id="dashBrands"></div>
-        </div>
 
-        <!-- SECTION 4: Chapter 02 — Stepped Luminous Trend Chart -->
-        <div class="dash-cyber-sec">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">02</div>
-              <div class="dash-ch-title">
-                <h3 id="chartTitle">Production Trend</h3>
-                <p>Daily &amp; multi-day brand volume distribution</p>
+            <div class="pyr-card">
+              <div class="pyr-card-head">
+                <div>
+                  <h3>Brand Share</h3>
+                  <p>Percentage share of total production</p>
+                </div>
               </div>
+              <div class="pyr-donut-wrap" id="dashDonutSources"></div>
             </div>
-          </div>
-          <div class="chart-shell">
-            <div id="dashChart"></div>
-            <div class="legend" id="dashLegend"></div>
           </div>
         </div>
 
-        <!-- SECTION 5: Chapter 03 — Daily / Weekly / Monthly / All-Time Matrix -->
-        <div class="dash-cyber-sec">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">03</div>
-              <div class="dash-ch-title">
+        <!-- PANEL 2: PERIODS MATRIX -->
+        <div class="pyr-tab-panel hidden" data-dpanel="matrix">
+          <div class="pyr-card">
+            <div class="pyr-card-head">
+              <div>
                 <h3>Daily / Weekly / Monthly / All-Time Summary</h3>
-                <p>Direct side-by-side comparison matching Records Report totals</p>
+                <p>Complete side-by-side numbers matching Records Report</p>
               </div>
+              <span class="pyr-badge" id="matrixBadge"></span>
             </div>
-            <span class="dash-nav-badge" id="matrixBadge"></span>
+            <div class="table-wrap" id="dashMatrix"></div>
           </div>
-          <div class="table-wrap" id="dashMatrix"></div>
         </div>
 
-        <!-- SECTION 6: Connected Operator Network Hub + Brand Quantities Matrix -->
-        <div class="dash-cyber-sec" id="dashOperatorBrandCard">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">04</div>
-              <div class="dash-ch-title">
-                <h3>Operators Network &amp; Brand Quantities</h3>
-                <p>Live operator node hub &amp; complete brand quantity breakdown</p>
+        <!-- PANEL 3: OPERATORS VS BRANDS MATRIX -->
+        <div class="pyr-tab-panel hidden" data-dpanel="operators">
+          <div class="pyr-card" id="dashOperatorBrandCard">
+            <div class="pyr-card-head">
+              <div>
+                <h3>Operator vs Brand Comparison</h3>
+                <p>Clear table showing how much each operator printed from every brand</p>
               </div>
+              <span class="pyr-badge" id="dashOperatorBrandBadge"></span>
             </div>
-            <span class="dash-nav-badge" id="dashOperatorBrandBadge"></span>
+            <div class="table-wrap" id="dashOperatorMatrix"></div>
           </div>
-
-          <div class="dash-hub-stage" id="dashHubNetwork" style="margin-bottom:20px"></div>
-          <div class="table-wrap" id="dashOperatorMatrix"></div>
-          <div class="bcards" id="dashOperatorCards" style="margin-top:16px"></div>
-        </div>
-
-        <!-- SECTION 7: Horizon Performance Rings -->
-        <div class="dash-cyber-sec">
-          <div class="dash-horizon-wrap" id="dashHorizonRings"></div>
-        </div>
-
-        <!-- SECTION 8: Luminous Cyan Energy Wave Footer -->
-        <div class="dash-cyber-footer">
-          <svg class="dash-footer-wave" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="cyberWaveFoot" x1="0%" y1="50%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.1"/>
-                <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.85"/>
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.15"/>
-              </linearGradient>
-            </defs>
-            <path d="M0 150 Q 450 130 780 65 T 1200 20" stroke="url(#cyberWaveFoot)" stroke-width="12" fill="none" filter="url(#cyberBlur)"/>
-            <path d="M0 150 Q 450 130 780 65 T 1200 20" stroke="url(#cyberWaveFoot)" stroke-width="2.5" fill="none"/>
-          </svg>
-          <div class="dash-footer-grid" id="dashCyberFooter"></div>
         </div>
 
       </div>
     </section>
-
-    <!-- Dedicated Cyber-Luminous Operators Analytics View -->
-    <section class="view hidden" id="view-operators">
-      <div class="dash-cyber-shell" id="opCyberShell">
-
-        <!-- SECTION 1: Hero Banner with Luminous Crossing Energy Waves -->
-        <div class="dash-cyber-sec dash-hero-cyber in-view">
-          <svg class="dash-hero-waves" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="opGlowA" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#06b6d4" stop-opacity="0"/>
-                <stop offset="45%" stop-color="#22d3ee" stop-opacity="0.9"/>
-                <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.9"/>
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
-              </linearGradient>
-              <filter id="opBlur" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="8"/>
-              </filter>
-            </defs>
-            <path d="M-40 20 C 320 220, 880 220, 1240 20" stroke="url(#opGlowA)" stroke-width="10" fill="none" filter="url(#opBlur)" opacity="0.65"/>
-            <path d="M-40 20 C 320 220, 880 220, 1240 20" stroke="url(#opGlowA)" stroke-width="2.2" fill="none"/>
-            <path d="M-40 400 C 320 200, 880 200, 1240 400" stroke="url(#opGlowA)" stroke-width="10" fill="none" filter="url(#opBlur)" opacity="0.65"/>
-            <path d="M-40 400 C 320 200, 880 200, 1240 400" stroke="url(#opGlowA)" stroke-width="2.2" fill="none"/>
-          </svg>
-
-          <div class="dash-cyber-nav">
-            <div class="dash-nav-brand">
-              <span class="dash-nav-badge">LIVE OPERATOR LEADERBOARD</span>
-              <span class="dash-nav-sync">Separate Acetate &amp; Sticker Ranking</span>
-            </div>
-            <div class="dash-cyber-ctrl">
-              <div class="seg" id="opDeptFilter">
-                <button type="button" data-dept="all" class="on">All Departments</button>
-                <button type="button" data-dept="acetate">Acetate Labels</button>
-                <button type="button" data-dept="sticker">Sticker Printing</button>
-              </div>
-              <div class="seg" id="opSortMode">
-                <button type="button" data-sort="records" class="on">Rank by Records</button>
-                <button type="button" data-sort="pieces">Rank by Pieces</button>
-              </div>
-              <button class="dash-cyber-btn glow" id="btnOpPrint" type="button" title="Print Operators Analytics">
-                <i data-i="printer"></i>Print Report
-              </button>
-            </div>
-          </div>
-
-          <div class="dash-hero-center">
-            <h1>Operators Performance<br>Ranked by Output &amp; Precision</h1>
-            <p>Total Records + Total Pieces compared across every operator — strictly separated for Acetate Labels and Sticker Printing Details</p>
-            <div class="dash-hero-pill"><i></i><span id="opModePill">RANKED BY TOTAL RECORDS</span></div>
-          </div>
-
-          <div class="dash-cyber-kpis" id="opHeroKpis"></div>
-        </div>
-
-        <!-- SECTION 2: Chapter 01 — ACETATE LABELS -->
-        <div class="dash-cyber-sec" id="opAcetatePanel">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">01</div>
-              <div class="dash-ch-title">
-                <h3>ACETATE LABELS — OPERATORS RANKING</h3>
-                <p>Dedicated operator ranking, hub network &amp; brand quantities for Acetate Labels</p>
-              </div>
-            </div>
-            <div class="op-cyber-kpis-bar" id="opAcetateKpis">
-              <span class="pill" id="badgeTotalAcetateOps">0 Records</span>
-            </div>
-          </div>
-
-          <div class="dash-hub-stage" id="opAcetateHub" style="margin-bottom:20px"></div>
-          <div class="op-podium-grid" id="opAcetatePodium"></div>
-          <div class="table-wrap" id="wrapOpAcetateTable"></div>
-        </div>
-
-        <!-- SECTION 3: Chapter 02 — STICKER PRINTING DETAILS -->
-        <div class="dash-cyber-sec" id="opStickerPanel">
-          <div class="dash-chapter-head">
-            <div class="dash-ch-left">
-              <div class="dash-ch-num">02</div>
-              <div class="dash-ch-title">
-                <h3>STICKER PRINTING DETAILS — OPERATORS RANKING</h3>
-                <p>Dedicated operator ranking, hub network &amp; brand quantities for Sticker Printing</p>
-              </div>
-            </div>
-            <div class="op-cyber-kpis-bar" id="opStickerKpis">
-              <span class="pill" id="badgeTotalStickerOps">0 Records</span>
-            </div>
-          </div>
-
-          <div class="dash-hub-stage" id="opStickerHub" style="margin-bottom:20px"></div>
-          <div class="op-podium-grid" id="opStickerPodium"></div>
-          <div class="table-wrap" id="wrapOpStickerTable"></div>
-        </div>
-
-        <!-- SECTION 4: Horizon Performance Rings -->
-        <div class="dash-cyber-sec">
-          <div class="dash-horizon-wrap" id="opHorizonRings"></div>
-        </div>
-
-        <!-- SECTION 5: Luminous Cyan Energy Wave Footer -->
-        <div class="dash-cyber-footer">
-          <svg class="dash-footer-wave" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="opWaveFoot" x1="0%" y1="50%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.1"/>
-                <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.85"/>
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.15"/>
-              </linearGradient>
-            </defs>
-            <path d="M0 150 Q 450 130 780 65 T 1200 20" stroke="url(#opWaveFoot)" stroke-width="12" fill="none" filter="url(#opBlur)"/>
-            <path d="M0 150 Q 450 130 780 65 T 1200 20" stroke="url(#opWaveFoot)" stroke-width="2.5" fill="none"/>
-          </svg>
-          <div class="dash-footer-grid" id="opCyberFooter"></div>
-        </div>
-
-      </div>
-    </section>
-
-
 
   </div>
 
@@ -9411,7 +9722,7 @@
       cells+
       '<td class="col-act" style="text-align:center"><div class="row-act">'+
       actBtns+
-      '<button class="btn btn-update btn-sm" data-edit="'+rid+'" title="Edit">'+svgRow('edit')+'Edit</button>'+
+      (isDecathlonOnlyUser() ? '' : '<button class="btn btn-update btn-sm" data-edit="'+rid+'" title="Edit">'+svgRow('edit')+'Edit</button>')+
       (isDecathlonOnlyUser() ? '' : '<button class="btn btn-danger btn-sm" data-del="'+rid+'" title="Delete Record">'+svgRow('trash')+'Delete</button>')+
       '</div></td></tr>';
   }
@@ -9633,7 +9944,8 @@
 
   function renderRecords(){
     ensureSvgSprite();
-    const _st=STAGES[stage], _all=data[stage] || [];
+    const _st=STAGES[stage], _rawAll=data[stage] || [];
+    const _all=isDecathlonOnlyUser()?_rawAll.filter(r=>r.brand==='DECATHLON'):_rawAll;
     const today = todayStr();
     const brandCounts = new Map();
     const opSet = new Set();
@@ -9787,100 +10099,100 @@
       .map(b => [b, sumF(rows.filter(r => r.brand === b), main.f)])
       .sort((a,b) => b[1] - a[1])[0];
 
-    // Hero 4 KPI Cards
-    const dckpi = (ico, lbl, val, sub) =>
-      '<div class="dckpi"><div class="dckpi-top"><small>'+lbl+'</small>'+svg(ico)+'</div><b>'+val+'</b><span>'+sub+'</span></div>';
-    let kpisHtml = dckpi('list', pName + ' Records', fmt(tot.n), 'All-Time: ' + fmt(allStageRows.length) + ' records');
+    // Pyramids Sunlit 4 Top KPI Cards
+    const pyrKpi = (colorCls, ico, lbl, val, sub) =>
+      '<div class="pyr-kpi-card">' +
+        '<div class="pyr-kpi-ico ' + colorCls + '">' + svg(ico) + '</div>' +
+        '<div class="pyr-kpi-body">' +
+          '<small>' + lbl + '</small>' +
+          '<b>' + val + '</b>' +
+          '<span>' + sub + '</span>' +
+        '</div>' +
+      '</div>';
+
+    let kpisHtml = pyrKpi('gold', 'list', pName + ' Records', fmt(tot.n), 'All-Time: ' + fmt(allStageRows.length) + ' records');
     st.metrics.forEach(m => {
-      kpisHtml += dckpi(m.f === 'totalCarton' ? 'pkg' : 'sum', m.l, fmt(tot[m.f]), 'Records Report: ' + fmt(allTimeTot[m.f]));
+      const col = m.f === 'totalCarton' ? 'nile' : 'oasis';
+      kpisHtml += pyrKpi(col, m.f === 'totalCarton' ? 'pkg' : 'sum', m.l, fmt(tot[m.f]), 'All-Time: ' + fmt(allTimeTot[m.f]));
     });
-    kpisHtml += dckpi('tag', 'Active Brands', activeBrandsList.length + ' / ' + brands.length, topBrandPair ? ('Top: ' + esc(topBrandPair[0])) : 'No brand activity');
     if(st.metrics.length === 1){
-      kpisHtml += dckpi('users', 'Active Operators', fmt(activeOpsSet.size), tot.n ? ('Avg ' + fmt(Math.round(tot[main.f] / tot.n)) + ' / rec') : '0 entries');
+      kpisHtml += pyrKpi('nile', 'tag', 'Active Brands', activeBrandsList.length + ' / ' + brands.length, topBrandPair ? ('Top: ' + esc(topBrandPair[0])) : 'No activity');
+      kpisHtml += pyrKpi('coral', 'users', 'Active Operators', fmt(activeOpsSet.size), tot.n ? ('Avg ' + fmt(Math.round(tot[main.f] / tot.n)) + ' / rec') : '0 entries');
+    } else {
+      kpisHtml += pyrKpi('coral', 'tag', 'Active Brands', activeBrandsList.length + ' / ' + brands.length, topBrandPair ? ('Top: ' + esc(topBrandPair[0])) : 'No activity');
     }
-    $('#dashKpis').innerHTML = kpisHtml;
+    const dashKpisEl = $('#dashKpis'); if(dashKpisEl) dashKpisEl.innerHTML = kpisHtml;
 
-    // Brand Ticker Ribbon
-    const tickerEl = $('#dashBrandTicker');
-    if(tickerEl){
-      const tickSource = rows.length ? rows : allStageRows;
-      const tickTot = agg(tickSource, st);
-      tickerEl.innerHTML = brands.length ? brands.map(b => {
-        const bQty = sumF(tickSource.filter(r => r.brand === b), main.f);
-        return '<span class="dbt-item"><i style="background:'+brandColor(b)+'"></i>'+esc(b)+' <b>'+fmt(bQty)+'</b></span>';
-      }).join('') : '<span class="dbt-item">No brands recorded yet</span>';
-    }
-
-    // Orbital Pulse Box
-    const orbEl = $('#dashOrbitalStats');
-    if(orbEl){
-      const todayRecs = allStageRows.filter(r => isTodayRecord(r, todayStr())).length;
-      const periodShare = allTimeTot[main.f] ? ((tot[main.f] / allTimeTot[main.f]) * 100).toFixed(1) : '0.0';
-      orbEl.innerHTML =
-        '<div class="dash-orb-card"><small>Period Volume</small><b>'+fmt(tot[main.f])+'</b><span>'+periodShare+'% of All-Time</span></div>'+
-        '<div class="dash-orb-card"><small>Records Report Total</small><b>'+fmt(allStageRows.length)+'</b><span>'+fmt(allTimeTot[main.f])+' '+main.l.replace('Total ','')+'</span></div>'+
-        '<div class="dash-orb-card"><small>Today\'s Saved</small><b>'+fmt(todayRecs)+'</b><span>Records saved today</span></div>'+
-        '<div class="dash-orb-card"><small>Leading Brand</small><b>'+(topBrandPair ? esc(topBrandPair[0]) : '-')+'</b><span>'+(topBrandPair ? fmt(topBrandPair[1])+' '+main.l.replace('Total ','') : 'No activity')+'</span></div>';
-    }
-
-    // Chapter 01: Ranked Brand Cards
+    // Clean Side-by-Side Brand Comparison Bars
     const brandStats = brands.map(b => {
       const rs = rows.filter(r => r.brand === b);
       const a = agg(rs, st);
       return { b, a };
     }).sort((x, y) => y.a[main.f] - x.a[main.f] || y.a.n - x.a.n);
 
+    const maxBrandVal = Math.max(1, ...brandStats.map(x => x.a[main.f]));
     $('#dashBrands').innerHTML = brandStats.length ? brandStats.map(({ b, a }, idx) => {
       const share = tot[main.f] ? (a[main.f] / tot[main.f] * 100) : 0;
-      return '<div class="bcard" style="--c:'+brandColor(b)+'">'+
-        '<div class="bcard-top"><h4 style="margin:0"><i></i>'+esc(b)+'</h4><span class="bcard-rank">#'+(idx+1)+'</span></div>'+
-        '<div class="row"><span>Records</span><b>'+fmt(a.n)+'</b></div>'+
-        st.metrics.map(m => '<div class="row"><span>'+m.l+'</span><b>'+fmt(a[m.f])+'</b></div>').join('')+
-        '<div class="bar"><span style="width:'+share.toFixed(1)+'%"></span></div>'+
-        '<div class="bshare">'+share.toFixed(1)+'% of '+main.l+'</div></div>';
-    }).join('') : '<div class="empty" style="grid-column:1/-1"><b>No data yet</b><br><small>Register data from the Data Entry page.</small></div>';
+      const barW = Math.round((a[main.f] / maxBrandVal) * 100);
+      return '<div class="pyr-bar-item">' +
+        '<div class="pyr-bar-top">' +
+          '<div class="pyr-bar-name"><span class="pyr-bar-rank">#'+(idx+1)+'</span><i style="width:10px;height:10px;border-radius:50%;background:'+brandColor(b)+';display:inline-block"></i><span>'+esc(b)+'</span></div>' +
+          '<div class="pyr-bar-nums"><span>'+fmt(a.n)+' recs</span><b>'+fmt(a[main.f])+'</b><span>('+share.toFixed(1)+'%)</span></div>' +
+        '</div>' +
+        '<div class="pyr-bar-track"><div class="pyr-bar-fill" style="width:'+barW+'%;background:'+brandColor(b)+'"></div></div>' +
+      '</div>';
+    }).join('') : '<div class="empty" style="padding:24px"><b>No data yet</b><br><small>Register data from the Data Entry page.</small></div>';
 
-    // Chapter 02: Stepped Trend Chart
-    let days = [];
-    if(isAllPeriod){
-      const uniqDates = [...new Set(allStageRows.map(r => r.date).filter(Boolean))].sort();
-      days = uniqDates.slice(-21);
-      $('#chartTitle').textContent = main.l + ' — Active Production Dates (Latest ' + days.length + ')';
-    } else {
-      let start, n;
-      if(dash.period === 'day'){ start = addDays(parse(ref), -6); n = 7; }
-      else if(dash.period === 'week'){ start = parse(from); n = 7; }
-      else { start = parse(from); n = parse(to).getDate(); }
-      days = Array.from({ length: n }, (_, i) => toStr(addDays(start, i)));
-      $('#chartTitle').textContent = main.l + ' — ' + (dash.period === 'day' ? 'Last 7 days' : dash.period === 'week' ? 'Days of the week (Sat–Fri)' : 'Days of the month');
+    // Quick 4-Period Comparison Tiles (Today / Week / Month / All Time)
+    const ptEl = $('#dashPeriodTiles');
+    if(ptEl){
+      const pTiles = [
+        ['day', 'Daily'],
+        ['week', 'Weekly'],
+        ['month', 'Monthly'],
+        ['all', 'All Time']
+      ].map(([pk, pl]) => {
+        const subRows = pk === 'all' ? allStageRows : (() => { const [a, b] = range(pk, ref); return allStageRows.filter(r => inR(r, a, b)); })();
+        const sa = agg(subRows, st);
+        return '<div class="pyr-ptile"><small>'+pl+'</small><b>'+fmt(sa[main.f])+'</b><span>'+fmt(sa.n)+' records</span></div>';
+      }).join('');
+      ptEl.innerHTML = pTiles;
     }
 
-    const byDateMap = new Map();
-    allStageRows.forEach(r => {
-      if(!r.date) return;
-      let arr = byDateMap.get(r.date);
-      if(!arr){ arr = []; byDateMap.set(r.date, arr); }
-      arr.push(r);
-    });
-
-    const per = days.map(ds => {
-      const rs = byDateMap.get(ds) || [];
-      return { ds, parts: brands.map(b => [b, sumF(rs.filter(r => r.brand === b), main.f)]), total: sumF(rs, main.f) };
-    });
-    const max = Math.max(1, ...per.map(p => p.total));
-    const nDays = days.length;
-
-    $('#dashChart').innerHTML = per.length ? ('<div class="chart">' + per.map(p => {
-      const h = p.total ? Math.max(6, Math.round(p.total / max * 175)) : 0;
-      const segs = p.parts.filter(x => x[1] > 0).map(x => '<span style="flex:'+x[1]+' 1 0;background:'+brandColor(x[0])+'" title="'+esc(x[0])+': '+fmt(x[1])+'"></span>').join('');
-      const d = parse(p.ds);
-      const xl = (nDays <= 10 ? dLabel(d, { weekday:'short' }) + '<br>' : '') + String(d.getDate()).padStart(2,'0') + (isAllPeriod ? '/'+String(d.getMonth()+1).padStart(2,'0') : '');
-      return '<div class="col'+(p.ds===ref?' sel':'')+'" title="'+p.ds+' — '+fmt(p.total)+' '+main.l+'">'+
-        (nDays<=14 && p.total ? '<div class="val">'+fmt(p.total)+'</div>' : '')+
-        '<div class="stack" style="height:'+h+'px">'+segs+'</div><div class="xl">'+xl+'</div></div>';
-    }).join('') + '</div>') : '<div class="empty" style="padding:20px">No chart data available</div>';
-
-    $('#dashLegend').innerHTML = brands.map(b => '<span><i style="background:'+brandColor(b)+'"></i>'+esc(b)+'</span>').join('');
+    // Clean Brand Share Donut Chart
+    const donutEl = $('#dashDonutSources');
+    if(donutEl){
+      const dStats = brandStats.filter(x => x.a[main.f] > 0);
+      const dTot = dStats.reduce((s, x) => s + x.a[main.f], 0);
+      if(dStats.length && dTot > 0){
+        const r = 60, circ = 2 * Math.PI * r;
+        let offset = 0;
+        const segsSvg = dStats.map(x => {
+          const frac = x.a[main.f] / dTot;
+          const dashLen = frac * circ;
+          const seg = '<circle cx="80" cy="80" r="'+r+'" fill="none" stroke="'+brandColor(x.b)+'" stroke-width="20" stroke-dasharray="'+dashLen.toFixed(2)+' '+circ.toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'"/>';
+          offset += dashLen;
+          return seg;
+        }).join('');
+        const topB = dStats[0];
+        const topPct = Math.round((topB.a[main.f] / dTot) * 100);
+        const legendRows = dStats.slice(0, 6).map(x => {
+          const pct = Math.round((x.a[main.f] / dTot) * 100);
+          return '<div class="pyr-donut-row">' +
+            '<div class="pyr-donut-left"><i style="background:'+brandColor(x.b)+'"></i><span>'+esc(x.b)+'</span></div>' +
+            '<div class="pyr-donut-right">'+pct+'%<small>('+fmt(x.a[main.f])+')</small></div>' +
+          '</div>';
+        }).join('');
+        donutEl.innerHTML =
+          '<div class="pyr-donut-box">' +
+            '<svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="'+r+'" fill="none" stroke="#e2e8f0" stroke-width="20"/>'+segsSvg+'</svg>' +
+            '<div class="pyr-donut-center"><b>'+topPct+'%</b><small>'+esc(topB.b)+'</small></div>' +
+          '</div>' +
+          '<div class="pyr-donut-legend">' + legendRows + '</div>';
+      } else {
+        donutEl.innerHTML = '<div class="empty" style="padding:20px 10px"><b>No brand data</b><br><small>Switch period or add entries.</small></div>';
+      }
+    }
 
     // Chapter 03: Daily | Weekly | Monthly | All-Time Summary Matrix
     const periods = [
@@ -10034,22 +10346,22 @@
       tbl += '<td><div style="display:flex;align-items:center;gap:8px">' +
              rankBadge +
              '<div class="dash-node-avatar" style="width:28px;height:28px;font-size:0.72rem">' + initials + '</div>' +
-             '<div><b style="color:#fff;font-size:0.86rem">' + esc(op.name) + '</b>' +
-             (op.username ? '<small style="display:block;color:#94a3b8;font-size:0.7rem">@' + esc(op.username) + '</small>' : '') +
+             '<div><b style="color:#0f172a;font-size:0.86rem">' + esc(op.name) + '</b>' +
+             (op.username ? '<small style="display:block;color:#64748b;font-size:0.7rem">@' + esc(op.username) + '</small>' : '') +
              '</div></div></td>';
 
       activeBrands.forEach(b => {
         const bData = op.brands[b];
         if(bData && bData.qty > 0){
-          tbl += '<td class="num"><b style="color:#fff;font-size:0.86rem">' + fmt(bData.qty) + '</b><small style="display:block;color:#94a3b8;font-size:0.7rem">' + fmt(bData.count) + ' recs</small></td>';
+          tbl += '<td class="num"><b style="color:#0f172a;font-size:0.86rem">' + fmt(bData.qty) + '</b><small style="display:block;color:#64748b;font-size:0.7rem">' + fmt(bData.count) + ' recs</small></td>';
         } else {
-          tbl += '<td class="num" style="color:#64748b;opacity:0.4">-</td>';
+          tbl += '<td class="num" style="color:#94a3b8">-</td>';
         }
       });
 
       tbl += '<td class="num sep"><span class="pill" style="font-weight:700;font-size:0.78rem">' + fmt(op.totalRecords) + '</span></td>';
-      tbl += '<td class="num"><b style="color:#22d3ee;font-size:0.9rem">' + fmt(op.totalQty) + '</b></td>';
-      tbl += '<td class="num"><span style="font-weight:700;font-size:0.8rem;color:#fff">' + share + '%</span></td>';
+      tbl += '<td class="num"><b style="color:#2563eb;font-size:0.9rem">' + fmt(op.totalQty) + '</b></td>';
+      tbl += '<td class="num"><span style="font-weight:700;font-size:0.8rem;color:#0f172a">' + share + '%</span></td>';
       tbl += '</tr>';
     });
 
@@ -10057,10 +10369,10 @@
     tbl += '<td>TOTAL PRODUCTION</td>';
     activeBrands.forEach(b => {
       const bTotal = opList.reduce((sum, op) => sum + ((op.brands[b] && op.brands[b].qty) || 0), 0);
-      tbl += '<td class="num" style="color:#67e8f9">' + fmt(bTotal) + '</td>';
+      tbl += '<td class="num" style="color:#1d4ed8">' + fmt(bTotal) + '</td>';
     });
     tbl += '<td class="num sep">' + fmt(grandRecs) + '</td>';
-    tbl += '<td class="num" style="color:#22d3ee;font-size:0.94rem">' + fmt(grandQty) + '</td>';
+    tbl += '<td class="num" style="color:#1d4ed8;font-size:0.94rem">' + fmt(grandQty) + '</td>';
     tbl += '<td class="num">100%</td>';
     tbl += '</tr></tfoot></table>';
     matrixEl.innerHTML = tbl;
@@ -10082,18 +10394,18 @@
           '<span style="flex:' + bVal.qty + ' 1 0;background:' + brandColor(bName) + '" title="' + esc(bName) + ': ' + fmt(bVal.qty) + '"></span>'
         ).join('');
 
-        return '<div class="bcard" style="--c:#22d3ee">' +
+        return '<div class="bcard" style="--c:#2563eb">' +
           '<div class="bcard-top">' +
             '<div style="display:flex;align-items:center;gap:10px">' +
               '<div class="dash-node-avatar" style="width:34px;height:34px">' + initials + '</div>' +
-              '<div><h4 style="margin:0;font-size:0.94rem">' + esc(op.name) + '</h4><small style="color:#94a3b8">' + fmt(op.totalRecords) + ' records • ' + share + '% share</small></div>' +
+              '<div><h4 style="margin:0;font-size:0.94rem">' + esc(op.name) + '</h4><small style="color:#64748b">' + fmt(op.totalRecords) + ' records • ' + share + '% share</small></div>' +
             '</div>' +
             '<span class="bcard-rank">#'+(idx+1)+'</span>' +
           '</div>' +
           '<div class="bar" style="height:7px;border-radius:4px;overflow:hidden;margin:8px 0;display:flex">' + segs + '</div>' +
-          '<div style="margin-top:6px">' + (brandPills || '<small style="color:#94a3b8">No brand activity</small>') + '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.22);font-weight:800;font-size:0.84rem">' +
-          '<span>Total Printed</span><span style="color:#22d3ee">' + fmt(op.totalQty) + ' ' + main.l.replace('Total ','') + '</span>' +
+          '<div style="margin-top:6px">' + (brandPills || '<small style="color:#64748b">No brand activity</small>') + '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-weight:800;font-size:0.84rem">' +
+          '<span>Total Printed</span><span style="color:#2563eb">' + fmt(op.totalQty) + ' ' + main.l.replace('Total ','') + '</span>' +
           '</div></div>';
       }).join('');
     }
@@ -10162,7 +10474,7 @@
 
     const maxRecs = Math.max(1, ...list.map(o => o.count));
     const maxPieces = Math.max(1, ...list.map(o => o.totalPieces));
-    const themeHex = isSticker ? '#2dd4bf' : '#22d3ee';
+    const themeHex = isSticker ? '#0d9488' : '#2563eb';
     const chipCls = isSticker ? 'primary-st' : 'primary-ac';
     const unitName = isSticker ? 'Stickers' : 'Labels';
 
@@ -10273,14 +10585,14 @@
         '<td style="text-align:center">'+rankBadge+'</td>'+
         '<td><div style="display:flex;align-items:center;gap:10px">'+
           '<div class="dash-node-avatar" style="width:30px;height:30px;font-size:.74rem">'+initials+'</div>'+
-          '<div><b style="color:#ffffff;display:block;font-size:.88rem">'+esc(op.name)+'</b><small style="color:#94a3b8">@'+esc(op.username)+'</small></div>'+
+          '<div><b style="color:#0f172a;display:block;font-size:.88rem">'+esc(op.name)+'</b><small style="color:#64748b">@'+esc(op.username)+'</small></div>'+
         '</div></td>'+
-        '<td class="num"><div class="op-metric-bar-cell"><span class="pill" style="font-weight:800;font-size:.8rem">'+fmt(op.count)+' recs ('+recPct+'%)</span><div class="share-bar" style="width:76px"><div class="share-fill" style="width:'+recPct+'%;background:#60a5fa"></div></div></div></td>'+
-        (isSticker ? '<td class="num"><b style="color:#e2e8f0;font-size:.88rem">'+fmt(op.totalCarton)+'</b></td>' : '')+
-        '<td class="num"><div class="op-metric-bar-cell"><span style="font-weight:900;font-size:.88rem;color:'+themeHex+'">'+fmt(op.totalPieces)+' <small style="color:#94a3b8;font-weight:600">('+piecePct+'%)</small></span><div class="share-bar" style="width:76px"><div class="share-fill" style="width:'+piecePct+'%;background:'+themeHex+'"></div></div></div></td>'+
+        '<td class="num"><div class="op-metric-bar-cell"><span class="pill" style="font-weight:800;font-size:.8rem">'+fmt(op.count)+' recs ('+recPct+'%)</span><div class="share-bar" style="width:76px"><div class="share-fill" style="width:'+recPct+'%;background:#2563eb"></div></div></div></td>'+
+        (isSticker ? '<td class="num"><b style="color:#0f172a;font-size:.88rem">'+fmt(op.totalCarton)+'</b></td>' : '')+
+        '<td class="num"><div class="op-metric-bar-cell"><span style="font-weight:900;font-size:.88rem;color:'+themeHex+'">'+fmt(op.totalPieces)+' <small style="color:#64748b;font-weight:600">('+piecePct+'%)</small></span><div class="share-bar" style="width:76px"><div class="share-fill" style="width:'+piecePct+'%;background:'+themeHex+'"></div></div></div></td>'+
         '<td><div class="op-brand-chips">'+(brandTags || '-')+'</div></td>'+
-        '<td class="num"><span style="font-weight:700;color:#e2e8f0">'+fmt(avg)+'</span></td>'+
-        '<td class="num"><span style="font-size:.78rem;color:#94a3b8;font-weight:600">'+(op.lastDate || '-')+'</span></td>'+
+        '<td class="num"><span style="font-weight:700;color:#0f172a">'+fmt(avg)+'</span></td>'+
+        '<td class="num"><span style="font-size:.78rem;color:#64748b;font-weight:600">'+(op.lastDate || '-')+'</span></td>'+
         '</tr>';
     });
 
@@ -10313,15 +10625,80 @@
 
     const heroKpis = $('#opHeroKpis');
     if(heroKpis){
-      const dckpi = (ico, lbl, val, sub) =>
-        '<div class="dckpi"><div class="dckpi-top"><small>'+lbl+'</small>'+svg(ico)+'</div><b>'+val+'</b><span>'+sub+'</span></div>';
+      const pyrKpi = (colorCls, ico, lbl, val, sub) =>
+        '<div class="pyr-kpi-card">' +
+          '<div class="pyr-kpi-ico ' + colorCls + '">' + svg(ico) + '</div>' +
+          '<div class="pyr-kpi-body"><small>' + lbl + '</small><b>' + val + '</b><span>' + sub + '</span></div>' +
+        '</div>';
       const acLeader = acRes.list[0];
       const stLeader = stRes.list[0];
       heroKpis.innerHTML =
-        dckpi('list', 'Acetate Total', fmt(acRes.totalRecords) + ' recs', fmt(acRes.totalPieces) + ' Labels • ' + acRes.list.length + ' Operators') +
-        dckpi('pkg', 'Sticker Total', fmt(stRes.totalRecords) + ' recs', fmt(stRes.totalPieces) + ' Stickers • ' + stRes.list.length + ' Operators') +
-        dckpi('users', '#1 Acetate Leader', acLeader ? esc(acLeader.name) : '—', acLeader ? (fmt(acLeader.count) + ' recs • ' + fmt(acLeader.totalPieces) + ' pcs') : 'No data') +
-        dckpi('users', '#1 Sticker Leader', stLeader ? esc(stLeader.name) : '—', stLeader ? (fmt(stLeader.count) + ' recs • ' + fmt(stLeader.totalPieces) + ' pcs') : 'No data');
+        pyrKpi('gold', 'list', 'Acetate Total', fmt(acRes.totalRecords) + ' recs', fmt(acRes.totalPieces) + ' Labels • ' + acRes.list.length + ' Ops') +
+        pyrKpi('oasis', 'pkg', 'Sticker Total', fmt(stRes.totalRecords) + ' recs', fmt(stRes.totalPieces) + ' Stickers • ' + stRes.list.length + ' Ops') +
+        pyrKpi('nile', 'users', '#1 Acetate Leader', acLeader ? esc(acLeader.name) : '—', acLeader ? (fmt(acLeader.count) + ' recs • ' + fmt(acLeader.totalPieces) + ' pcs') : 'No data') +
+        pyrKpi('coral', 'users', '#1 Sticker Leader', stLeader ? esc(stLeader.name) : '—', stLeader ? (fmt(stLeader.count) + ' recs • ' + fmt(stLeader.totalPieces) + ' pcs') : 'No data');
+    }
+
+    // Clear Head-to-Head Operator Comparison Bars + Share Donut
+    const opChartWrap = $('#opOverviewChartWrap');
+    const opDonutWrap = $('#opDonutSources');
+    const activeOpsList = (opAnalyticsDept === 'sticker' ? stRes.list : acRes.list);
+    const activeTotal = activeOpsList.reduce((s, o) => s + (opAnalyticsSort === 'records' ? o.count : o.totalPieces), 0);
+    const opPalette = ['#2563eb', '#0284c7', '#0d9488', '#4f46e5', '#0ea5e9', '#16a34a'];
+
+    if(opChartWrap){
+      if(activeOpsList.length){
+        const maxVal = Math.max(1, ...activeOpsList.map(o => opAnalyticsSort === 'records' ? o.count : o.totalPieces));
+        opChartWrap.innerHTML = activeOpsList.map((op, i) => {
+          const val = opAnalyticsSort === 'records' ? op.count : op.totalPieces;
+          const pct = activeTotal ? ((val / activeTotal) * 100).toFixed(1) : '0.0';
+          const barW = Math.round((val / maxVal) * 100);
+          const col = opPalette[i % opPalette.length];
+          return '<div class="pyr-bar-item">' +
+            '<div class="pyr-bar-top">' +
+              '<div class="pyr-bar-name"><span class="pyr-bar-rank">#'+(i+1)+'</span><i style="width:10px;height:10px;border-radius:50%;background:'+col+';display:inline-block"></i><span>'+esc(op.name)+'</span></div>' +
+              '<div class="pyr-bar-nums"><span>'+fmt(op.count)+' recs</span><b>'+fmt(op.totalPieces)+' pcs</b><span>('+pct+'%)</span></div>' +
+            '</div>' +
+            '<div class="pyr-bar-track"><div class="pyr-bar-fill" style="width:'+barW+'%;background:'+col+'"></div></div>' +
+          '</div>';
+        }).join('');
+      } else {
+        opChartWrap.innerHTML = '<div class="empty" style="padding:24px 10px">No operator data yet</div>';
+      }
+    }
+
+    if(opDonutWrap){
+      if(activeOpsList.length && activeTotal > 0){
+        const r = 60, circ = 2 * Math.PI * r;
+        let offset = 0;
+        const segsSvg = activeOpsList.map((op, i) => {
+          const val = opAnalyticsSort === 'records' ? op.count : op.totalPieces;
+          const dashLen = (val / activeTotal) * circ;
+          const col = opPalette[i % opPalette.length];
+          const seg = '<circle cx="80" cy="80" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="20" stroke-dasharray="'+dashLen.toFixed(2)+' '+circ.toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'"/>';
+          offset += dashLen;
+          return seg;
+        }).join('');
+        const topOp = activeOpsList[0];
+        const topVal = opAnalyticsSort === 'records' ? topOp.count : topOp.totalPieces;
+        const topPct = Math.round((topVal / activeTotal) * 100);
+        const legendRows = activeOpsList.slice(0, 6).map((op, i) => {
+          const val = opAnalyticsSort === 'records' ? op.count : op.totalPieces;
+          const pct = Math.round((val / activeTotal) * 100);
+          return '<div class="pyr-donut-row">' +
+            '<div class="pyr-donut-left"><i style="background:'+opPalette[i % opPalette.length]+'"></i><span>'+esc(op.name)+'</span></div>' +
+            '<div class="pyr-donut-right">'+pct+'%<small>('+fmt(val)+')</small></div>' +
+          '</div>';
+        }).join('');
+        opDonutWrap.innerHTML =
+          '<div class="pyr-donut-box">' +
+            '<svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="'+r+'" fill="none" stroke="#e2e8f0" stroke-width="20"/>'+segsSvg+'</svg>' +
+            '<div class="pyr-donut-center"><b>'+topPct+'%</b><small>'+esc(topOp.name.split(' ')[0])+'</small></div>' +
+          '</div>' +
+          '<div class="pyr-donut-legend">' + legendRows + '</div>';
+      } else {
+        opDonutWrap.innerHTML = '<div class="empty" style="padding:20px 10px">No operator share data</div>';
+      }
     }
 
     const opRings = $('#opHorizonRings');
@@ -10387,10 +10764,17 @@
     $('#pageSub').textContent=VIEW_INFO[view][1]+' — '+STAGES[stage].label;
     if(view==='entry') renderEntry();
     else if(view==='records') renderRecords();
-    else if(view==='operators') renderOperatorAnalytics();
-    else renderDash();
+    else if(view==='operators'){
+      renderDash();
+      requestAnimationFrame(() => movePillSlider('dashTabBar', 'dashPillSlider'));
+    }
+    else{
+      renderDash();
+      requestAnimationFrame(() => movePillSlider('dashTabBar', 'dashPillSlider'));
+    }
   }
   function setView(v){
+    if(v==='operators') v='dashboard';
     view=v;
     $$('.view').forEach(x=>x.classList.toggle('hidden',x.id!=='view-'+v));
     $$('.nav-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
@@ -10413,8 +10797,10 @@
     stage=k;
 
     const sw=$('#stageSwitch'); sw.dataset.stage=k;
+    const decOnly = isDecathlonOnlyUser();
+    sw.classList.toggle('single-stage', decOnly);
     const stBtn = sw ? sw.querySelector('[data-stage="sticker"]') : null;
-    if(stBtn) stBtn.classList.toggle('hidden', isDecathlonOnlyUser());
+    if(stBtn) stBtn.classList.toggle('hidden', decOnly);
 
     $$('button',sw).forEach(b=>b.classList.toggle('on',b.dataset.stage===k));
 
@@ -10856,6 +11242,7 @@
     const eb=e.target.closest('[data-edit]'), db=e.target.closest('[data-del]');
 
     if(eb){
+      if(isDecathlonOnlyUser()){ toast('غير مسموح بالتعديل من حساب DECATHLON','err'); return; }
 
       const rec=data[stage].find(r=>r.id===eb.dataset.edit); if(!rec)return;
 
@@ -10993,7 +11380,10 @@
 
   $('#btnPrint').addEventListener('click',()=>window.print());
 
-  $('#dashPrint').addEventListener('click',()=>window.print());
+  $('#dashPrint').addEventListener('click',()=>{
+    renderDash();
+    setTimeout(()=>window.print(), 80);
+  });
 
     const btnOpPrint = $('#btnOpPrint');
   if(btnOpPrint) btnOpPrint.addEventListener('click',()=>window.print());
@@ -11020,18 +11410,51 @@
 
 
 
+  /* Animated Centered Pill Bar Controller for Dashboard & Operators Analytics */
+  function movePillSlider(barId, sliderId){
+    const bar = document.getElementById(barId);
+    const slider = document.getElementById(sliderId);
+    if(!bar || !slider) return;
+    const activeBtn = bar.querySelector('.pyr-pill-btn.active');
+    if(!activeBtn) return;
+    slider.style.width = activeBtn.offsetWidth + 'px';
+    slider.style.transform = 'translateX(' + (activeBtn.offsetLeft - 5) + 'px)';
+  }
+
+  function setupAnimatedTabBar(barId, sliderId, btnAttr, panelAttr, viewRootId){
+    const bar = document.getElementById(barId);
+    const root = document.getElementById(viewRootId);
+    if(!bar || !root) return;
+    function applyTab(val){
+      bar.querySelectorAll('.pyr-pill-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute(btnAttr) === val);
+      });
+      root.querySelectorAll('.pyr-tab-panel[' + panelAttr + ']').forEach(p => {
+        const show = (val === 'all') || (p.getAttribute(panelAttr) === val);
+        p.classList.toggle('hidden', !show);
+      });
+      requestAnimationFrame(() => movePillSlider(barId, sliderId));
+    }
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('.pyr-pill-btn');
+      if(!btn) return;
+      applyTab(btn.getAttribute(btnAttr));
+    });
+    window.addEventListener('resize', () => movePillSlider(barId, sliderId));
+    setTimeout(() => movePillSlider(barId, sliderId), 80);
+    return applyTab;
+  }
+
+  const applyDashTab = setupAnimatedTabBar('dashTabBar', 'dashPillSlider', 'data-dtab', 'data-dpanel', 'view-dashboard');
+
   /* Dashboard controls */
-
   $('#dashPeriod').addEventListener('click',e=>{
-
     const b=e.target.closest('[data-p]'); if(!b)return;
-
+    const prevY = window.scrollY;
     dash.period=b.dataset.p;
-
     $$('#dashPeriod button').forEach(x=>x.classList.toggle('on',x===b));
-
     renderDash();
-
+    window.scrollTo(0, prevY);
   });
 
   $('#dashDate').addEventListener('change',()=>{ if(!$('#dashDate').value) $('#dashDate').value=todayStr(); renderDash(); });
@@ -12197,9 +12620,7 @@
       void el.offsetWidth;
       el.classList.add('flash');
     }
-    if(senderName){
-      toast('⚡ مزامنة فورية: تم تحديث البيانات بواسطة '+senderName);
-    }
+    // Silent background live sync (no bottom toast popup)
   }
 
   function publishToAllBrokers(topic, payloadStr, opts){
@@ -13113,6 +13534,7 @@
       if(typeof syncAcetateBrandFields === 'function') syncAcetateBrandFields();
     }else{
       const sw = $('#stageSwitch');
+      if(sw) sw.classList.remove('single-stage');
       const stBtn = sw ? sw.querySelector('[data-stage="sticker"]') : null;
       if(stBtn) stBtn.classList.remove('hidden');
     }
