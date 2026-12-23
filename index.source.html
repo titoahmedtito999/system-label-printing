@@ -4083,12 +4083,12 @@
 
       <div id="loginError" class="login-alert hidden"></div>
 
-      <form id="loginForm" class="slp-login-form" autocomplete="off" data-lpignore="true" data-form-type="other" method="post" action="javascript:void(0)">
+      <div id="loginForm" class="slp-login-form" data-lpignore="true">
         <div class="slp-field">
           <label for="loginUsername">Username</label>
           <div class="slp-input-wrap">
             <svg class="slp-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <input type="text" id="loginUsername" name="slp_op_id" placeholder="Enter your username" required autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')">
+            <input type="text" id="loginUsername" name="slp_op_id" placeholder="Enter your username" autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')">
           </div>
         </div>
 
@@ -4096,7 +4096,7 @@
           <label for="loginPassword">Password</label>
           <div class="slp-input-wrap">
             <svg class="slp-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <input type="text" id="loginPassword" class="slp-pass-masked" name="slp_op_key" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')">
+            <input type="text" id="loginPassword" class="slp-pass-masked" name="slp_op_key" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')">
             <button type="button" class="btn-toggle-pass" id="btnTogglePass" title="Show/Hide Password" tabindex="-1">
               <i data-i="eye" id="passEyeIcon"></i>
             </button>
@@ -4110,10 +4110,10 @@
           </label>
         </div>
 
-        <button type="submit" class="btn-slp-login" id="btnLoginSubmit">
+        <button type="button" class="btn-slp-login" id="btnLoginSubmit">
           <span>Sign In</span>
         </button>
-      </form>
+      </div>
 
       <div class="slp-auth-divider">System Label Printing</div>
       <div class="slp-auth-foot">
@@ -13703,9 +13703,8 @@
 
   /* Wire Auth & Admin Event Listeners */
 
-  $('#loginForm').addEventListener('submit',async e=>{
-
-    e.preventDefault();
+  async function handleLoginSubmit(e){
+    if(e && e.preventDefault) e.preventDefault();
 
     const un=($('#loginUsername').value||'').trim();
 
@@ -13870,7 +13869,13 @@
     applyAuthSession(sess, { animateCurtain: true });
     toast('Welcome '+sess.name+' to System Label Printing');
 
-  });
+  }
+
+  const btnLoginSubEl = $('#btnLoginSubmit');
+  if(btnLoginSubEl) btnLoginSubEl.addEventListener('click', handleLoginSubmit);
+  const loginUnEl = $('#loginUsername'), loginPwEl = $('#loginPassword');
+  if(loginUnEl) loginUnEl.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); handleLoginSubmit(e); } });
+  if(loginPwEl) loginPwEl.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); handleLoginSubmit(e); } });
 
 
 
@@ -14039,9 +14044,6 @@
       setTimeout(() => {
         intro.classList.add('hidden');
         intro.classList.remove('intro-exit');
-        const un = $('#loginUsername'), btn = $('#btnLoginSubmit');
-        if(un && un.value && btn) btn.focus();
-        else if(un) un.focus();
       }, 580);
     }
     const tAuto = setTimeout(finishIntro, 6000);
