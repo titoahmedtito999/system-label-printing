@@ -11500,8 +11500,8 @@
 
 
 
-  let syncTimer=null;
-  let isAutoProvisioningCloud=false;
+  var syncTimer=null;
+  var isAutoProvisioningCloud=false;
 
   async function ensureAutoCloudLink(){
     let link = localStorage.getItem('slp_secret_link');
