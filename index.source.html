@@ -10039,20 +10039,39 @@
   let opAnalyticsDept = 'all';
   let opAnalyticsSort = 'records';
 
+  let _opIdCache = null;
+  let _opIdCacheTs = 0;
+  function getOpUsersCache(){
+    const now = Date.now();
+    if(_opIdCache && (now - _opIdCacheTs) < 3000) return _opIdCache;
+    const users = (typeof getStoredUsers === 'function') ? getStoredUsers() : [];
+    const byUser = new Map();
+    const byName = new Map();
+    for(let i = 0; i < users.length; i++){
+      const u = users[i];
+      if(!u) continue;
+      if(u.username) byUser.set(String(u.username).toLowerCase(), u);
+      if(u.name) byName.set(String(u.name).toLowerCase(), u);
+    }
+    _opIdCache = { byUser, byName };
+    _opIdCacheTs = now;
+    return _opIdCache;
+  }
+
   function resolveOpIdentity(r){
     const rawName = String(r.operator || '').trim();
     const rawUser = String(r.operatorUsername || '').trim().toLowerCase();
-    const users = (typeof getStoredUsers === 'function') ? getStoredUsers() : [];
+    const cache = getOpUsersCache();
     let matched = null;
     if(rawUser){
-      matched = users.find(u => String(u.username||'').toLowerCase() === rawUser);
+      matched = cache.byUser.get(rawUser) || null;
       if(!matched && (rawUser === 'samy' || rawUser === 's26')){
         matched = { username: rawUser, name: 'Ahmed Samy' };
       }
     }
     if(!matched && rawName){
       const low = rawName.toLowerCase();
-      matched = users.find(u => String(u.name||'').toLowerCase() === low || String(u.username||'').toLowerCase() === low);
+      matched = cache.byName.get(low) || cache.byUser.get(low) || null;
     }
     const displayName = (matched && matched.name) ? matched.name : (rawName || rawUser || 'Ahmed Samy');
     const username = (matched && matched.username) ? matched.username : (rawUser || displayName.toLowerCase().replace(/\s+/g,''));
@@ -10246,7 +10265,6 @@
     $('#dashMatrix').innerHTML = h;
 
     renderDashOperatorBreakdown(rows, st, brands, main, allStageRows, allTimeTot, topBrandPair);
-    initDashScrollReveal();
   }
 
   function renderDashOperatorBreakdown(rows, st, brands, main, allStageRows, allTimeTot, topBrandPair){
@@ -13357,6 +13375,8 @@
 
         if(Array.isArray(arr)&&arr.length){
 
+          let changed=false;
+
           DEFAULT_USERS.forEach(defU=>{
 
             const idx=arr.findIndex(u=>u.username.toLowerCase()===defU.username.toLowerCase());
@@ -13364,22 +13384,24 @@
             if(idx===-1){
 
               arr.push(defU);
+              changed=true;
 
             }else{
 
               if(!arr[idx].name||arr[idx].name===arr[idx].username){
 
                 arr[idx].name=defU.name;
+                changed=true;
 
               }
 
-              if(arr[idx].role!==defU.role) arr[idx].role=defU.role;
+              if(arr[idx].role!==defU.role){ arr[idx].role=defU.role; changed=true; }
 
             }
 
           });
 
-          saveStoredUsers(arr);
+          if(changed) saveStoredUsers(arr);
 
           return arr;
 
