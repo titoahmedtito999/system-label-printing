@@ -4397,24 +4397,35 @@
   border-radius: 14px !important;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.07) !important;
   overflow-x: auto !important;
+  width: 100% !important;
 }
 #view-dashboard table.matrix {
   width: 100% !important;
+  table-layout: auto !important;
   border-collapse: collapse !important;
   background: #ffffff !important;
   color: #0f172a !important;
+  font-size: 0.74rem !important;
 }
 #view-dashboard table.matrix thead th {
   background: #f1f5f9 !important;
   color: #1e293b !important;
   border: 1px solid #cbd5e1 !important;
   font-weight: 800 !important;
-  padding: 11px 12px !important;
+  font-size: 0.68rem !important;
+  padding: 7px 6px !important;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+}
+#view-dashboard table.matrix thead th:first-child {
+  text-align: left !important;
 }
 #view-dashboard table.matrix thead th.gth {
   background: #eff6ff !important;
   color: #1d4ed8 !important;
   border: 1px solid #bfdbfe !important;
+  font-size: 0.72rem !important;
 }
 #view-dashboard table.matrix thead th.gth small {
   color: #2563eb !important;
@@ -4437,7 +4448,16 @@
   background: transparent !important;
   color: #0f172a !important;
   border: 1px solid #cbd5e1 !important;
-  padding: 10px 12px !important;
+  padding: 7px 6px !important;
+  white-space: nowrap !important;
+  font-size: 0.74rem !important;
+}
+#view-dashboard table.matrix tbody td:first-child {
+  white-space: normal !important;
+}
+#view-dashboard table.matrix tfoot td {
+  padding: 8px 6px !important;
+  font-size: 0.74rem !important;
 }
 #view-dashboard table.matrix tbody td.total {
   color: #2563eb !important;
@@ -10325,13 +10345,13 @@
     if(!activeBrands.length && brands.length > 0) activeBrands.push(...brands.slice(0, 5));
 
     let tbl = '<table class="matrix op-brand-matrix"><thead><tr>';
-    tbl += '<th style="text-align:left;min-width:190px">OPERATOR</th>';
+    tbl += '<th style="text-align:left">OPERATOR</th>';
     activeBrands.forEach(b => {
-      tbl += '<th class="num" style="min-width:108px"><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:'+brandColor(b)+';display:inline-block"></i>' + esc(b) + '</span></th>';
+      tbl += '<th class="num"><span style="display:inline-flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap"><i style="width:7px;height:7px;border-radius:50%;background:'+brandColor(b)+';display:inline-block;flex-shrink:0"></i>' + esc(b) + '</span></th>';
     });
-    tbl += '<th class="num sep" style="min-width:92px">RECORDS</th>';
-    tbl += '<th class="num" style="min-width:126px">TOTAL ' + main.l.replace('Total ', '').toUpperCase() + '</th>';
-    tbl += '<th class="num" style="min-width:90px">SHARE</th>';
+    tbl += '<th class="num sep">RECORDS</th>';
+    tbl += '<th class="num">TOTAL ' + main.l.replace('Total ', '').toUpperCase() + '</th>';
+    tbl += '<th class="num">SHARE</th>';
     tbl += '</tr></thead><tbody>';
 
     opList.forEach((op, idx) => {
